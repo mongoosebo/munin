@@ -1,0 +1,9 @@
+{
+  "appId": "no.munin.app",
+  "appName": "Munin",
+  "webDir": "www",
+  "android": { "backgroundColor": "#f6f3ee" },
+  "plugins": {
+    "LocalNotifications": { "iconColor": "#5b66b0" }
+  }
+}

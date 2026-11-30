@@ -1,0 +1,38 @@
+{
+  "name": "munin",
+  "version": "1.0.0",
+  "description": "Munin – a gentle self-care and home planner with a little raven helper",
+  "main": "desktop/main.js",
+  "license": "MIT",
+  "author": "Munin",
+  "scripts": {
+    "web": "npx --yes serve www -l 8765",
+    "desktop": "electron .",
+    "desktop:build": "electron-builder",
+    "android:init": "npx cap add android && node scripts/android-setup.mjs && npx @capacitor/assets generate --android",
+    "android:sync": "npx cap sync android",
+    "android:open": "npx cap open android",
+    "android:run": "npx cap run android",
+    "android:apk": "npx cap sync android && cd android && ./gradlew assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/core": "^7.0.0",
+    "@capacitor/local-notifications": "^7.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^7.0.0",
+    "electron": "^33.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "no.munin.app",
+    "productName": "Munin",
+    "files": ["desktop/**", "www/**"],
+    "directories": { "output": "dist" },
+    "linux": { "target": ["AppImage", "deb"], "category": "Utility", "icon": "build/icon.png" },
+    "win": { "target": "nsis", "icon": "build/icon.png" },
+    "mac": { "target": "dmg", "icon": "build/icon.png" }
+  }
+}
