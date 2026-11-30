@@ -1,5 +1,6 @@
-import { CATEGORIES, TEMPLATES, MUNIN, AFFIRMATIONS, GUIDE, XP, LEVEL_TITLES, AVATARS, UNLOCKS, LEVEL_UP } from './content.js';
-import { Munin } from './munin.js';
+import { CATEGORIES, TEMPLATES, MUNIN, AFFIRMATIONS, GUIDE, XP, LEVEL_TITLES, AVATARS, UNLOCKS, LEVEL_UP,
+  MENU, TOGETHER_LINES, TIDY_STEPS, TREASURES } from './content.js';
+import { Munin, RAVEN_SVG } from './munin.js';
 import * as notify from './notify.js';
 
 /* ---------------- storage ---------------- */
@@ -12,7 +13,11 @@ const defaultState = () => ({
   energy: {},    // { 'YYYY-MM-DD': 'low' | 'okay' | 'good' }
   reminded: {},  // { 'YYYY-MM-DD': { taskId: count } }
   breaths: {},   // { 'YYYY-MM-DD': antall fullførte pusteøvelser }
-  character: { avatar: '🦊', gear: [], seenLevel: 1 },
+  sessions: {},  // { 'YYYY-MM-DD': { together: n, tidy: n } }
+  comebacks: {}, // { 'YYYY-MM-DD': true } – velkommen tilbake-bonus
+  lastOpen: '', eveningShown: '', hugin: '',
+  muninPos: null,
+  character: { avatar: '🦊', gear: [], seenLevel: 1, seed: 0 },
   settings: { name: '', munin: true, nudges: true, followUp: true, followUpMins: 60 },
 });
 let state = load();
@@ -74,6 +79,8 @@ function greetingPool() {
   const h = new Date().getHours();
   return h < 11 ? MUNIN.greetMorning : h < 18 ? MUNIN.greetDay : MUNIN.greetEvening;
 }
+const isNight = () => { const h = new Date().getHours(); return h >= 23 || h < 6; };
+const totalDone = () => Object.values(state.done).reduce((n, a) => n + a.length, 0);
 function daysShowedUp() {
   return Object.values(state.done).filter(a => a.length).length;
 }
@@ -84,12 +91,15 @@ function xpForDay(k) {
   const tasks = (state.done[k] || []).length;
   let xp = tasks * XP.task + (tasks ? XP.firstOfDay : 0)
     + (state.energy[k] ? XP.checkIn : 0)
-    + Math.min(3, state.breaths[k] || 0) * XP.breathe;
+    + Math.min(3, state.breaths[k] || 0) * XP.breathe
+    + Math.min(3, state.sessions[k]?.together || 0) * XP.together
+    + Math.min(2, state.sessions[k]?.tidy || 0) * XP.tidy;
   if (state.energy[k] === 'low') xp *= XP.lowDayMultiplier;
-  return xp;
+  return xp + (state.comebacks[k] ? XP.comeback : 0);
 }
 function totalXP() {
-  const days = new Set([...Object.keys(state.done), ...Object.keys(state.energy), ...Object.keys(state.breaths)]);
+  const days = new Set([...Object.keys(state.done), ...Object.keys(state.energy), ...Object.keys(state.breaths),
+    ...Object.keys(state.sessions), ...Object.keys(state.comebacks)]);
   let xp = 0; for (const k of days) xp += xpForDay(k); return xp;
 }
 // XP som trengs fra nivå n til n+1: 50, 75, 100, 125 …
@@ -107,10 +117,12 @@ function applyGear() {
   munin.setGear(state.character.gear.filter(id => (UNLOCKS.find(u => u.id === id)?.level || 99) <= lvl));
 }
 // Viser «+10 XP» som flyr opp, og feirer hvis du gikk opp i nivå.
-function gainXP(before) {
+// quiet: vis bare XP-en nå, og spar nivå-feiringen til neste gang (brukes når øyeblikket ikke passer).
+function gainXP(before, quiet = false) {
   const after = levelInfo();
   const gained = after.xp - before.xp;
   if (gained > 0) floatXP(gained);
+  if (quiet) return false;
   if (after.level > (state.character.seenLevel || 1)) {
     state.character.seenLevel = after.level; save();
     const unlocked = UNLOCKS.filter(u => u.level > before.level && u.level <= after.level);
@@ -163,22 +175,195 @@ function xpCard() {
   </button>`;
 }
 
+/* ---------------- Munins reir ---------------- */
+// Skatt nr. i bestemmes av et fast frø, så reiret blir likt hver gang (og tåler «angre»).
+function ensureSeed() { if (!state.character.seed) state.character.seed = Math.floor(Math.random() * 2147483646) + 1; }
+function rnd(i) {
+  let x = (state.character.seed ^ Math.imul(i + 1, 0x9E3779B1)) >>> 0;
+  x = Math.imul(x ^ (x >>> 16), 0x85ebca6b); x = Math.imul(x ^ (x >>> 13), 0xc2b2ae35);
+  return ((x ^ (x >>> 16)) >>> 0) / 4294967296;
+}
+function treasureAt(i) {
+  const r = rnd(i * 2);
+  const rarity = r < 0.06 ? 'rare' : r < 0.30 ? 'uncommon' : 'common';
+  const pool = TREASURES.filter(t => t.rarity === rarity);
+  return pool[Math.floor(rnd(i * 2 + 1) * pool.length)];
+}
+const nestItems = () => Array.from({ length: totalDone() }, (_, i) => treasureAt(i));
+
 /* ---------------- Munin ---------------- */
 const munin = new Munin($('#munin'));
 munin.setEnabled(state.settings.munin);
 munin.onTap(() => {
-  if (!$('.munin-bubble').hidden) { munin.hide(); return; }
-  const open = todaysTasks().filter(t => !isDone(t.id) && !isSkipped(t.id));
-  if (open.length && Math.random() < 0.35) {
-    const t = open[0];
-    munin.say(pick(MUNIN.nudge).replace('{task}', t.title), {
-      mood: 'curious',
-      actions: [{ label: 'Ferdig', primary: true, onClick: () => complete(t.id) }, { label: 'Senere', onClick: () => {} }],
-    });
-  } else {
-    munin.say(Math.random() < 0.5 ? pick(MUNIN.idle) : pick(AFFIRMATIONS), { mood: 'calm' });
-  }
+  if (munin.open) { munin.hide(); return; }
+  muninMenu(isNight() ? 'Mm…? Kra. Jeg er våken. ' : '');
 });
+function muninMenu(prefix = '') {
+  munin.say(prefix + pick(MENU.open), { menu: true, mood: 'curious', actions: [
+    { label: '🐾 Gi meg én liten ting', onClick: () => oneSmallThing() },
+    { label: '🧹 Rydd med meg i 5 minutter', onClick: () => openSession('tidy') },
+    { label: '☕ Jeg trenger en pause', onClick: () => openSession('pause') },
+    { label: '🪫 Jeg orker ingenting i dag', onClick: cantToday },
+    { label: '💬 Snakk litt med meg', onClick: chat },
+    { label: '🤍 Klapp Munin', onClick: () => { munin.hearts(); munin.say(pick(MENU.pet), { mood: 'happy', duration: 4000 }); } },
+  ] });
+}
+// Velger én oppgave for deg, så du slipper å velge selv.
+let offered = 0;
+function oneSmallThing() {
+  const open = todaysTasks().filter(t => !isDone(t.id) && !isSkipped(t.id))
+    .sort((a, b) => (b.essential ? 1 : 0) - (a.essential ? 1 : 0) || (b.tiny ? 1 : 0) - (a.tiny ? 1 : 0));
+  if (!open.length) { munin.say('Det er ingenting åpent på lista akkurat nå. Da kan du hvile med god samvittighet.', { mood: 'calm', duration: 7000 }); return; }
+  const t = open[offered++ % open.length];
+  munin.say(`Hva med denne?\n${t.icon} ${t.title}` + (t.tiny ? `\nMinste versjon: ${t.tiny}` : ''), { mood: 'curious', actions: [
+    { label: 'Vi gjør det sammen', primary: true, onClick: () => openSession('together', t) },
+    { label: 'Allerede gjort ✓', onClick: () => complete(t.id) },
+    ...(open.length > 1 ? [{ label: 'En annen', onClick: () => oneSmallThing() }] : []),
+    { label: 'Ikke nå' },
+  ] });
+}
+function cantToday() {
+  const k = dayKey();
+  if (state.energy[k] !== 'low') { const before = levelInfo(); state.energy[k] = 'low'; showAllOnLowDay = false; save(); render(); gainXP(before, true); }
+  munin.say('Det er lov. I dag er det nok å være til. Jeg har satt dagen til skånsom modus og gjemt alt som kan vente. Vil du gjøre noe bitte lite sammen med meg, eller bare sitte her?', { mood: 'calm', actions: [
+    { label: 'Pust sammen med meg', primary: true, onClick: () => openGuide('breathe') },
+    { label: 'Jeg trenger noen å snakke med', onClick: () => openGuide('help') },
+    { label: 'Bare sitt her', onClick: () => munin.say('Da sitter jeg her. Så lenge du vil.', { mood: 'calm', duration: 8000 }) },
+  ] });
+}
+function chat() {
+  munin.say(Math.random() < 0.5 ? pick(MUNIN.idle) : pick(AFFIRMATIONS), { mood: 'calm', actions: [{ label: 'En til', onClick: chat }, { label: 'Takk, Munin' }] });
+}
+function openGuide(id) {
+  go('guide');
+  const d = $('#g-' + id); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth' }); }
+}
+
+/* ---------------- Økter: gjør det sammen, pause, rydd med Munin ---------------- */
+let sess = null;
+const fmt = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+function bumpSession(kind) { const d = (state.sessions[dayKey()] ||= {}); d[kind] = (d[kind] || 0) + 1; }
+function closeSession() {
+  if (!sess) return;
+  clearInterval(sess.timer); sess.el.remove(); sess = null;
+  document.body.classList.remove('in-session');
+}
+function openSession(kind, task) {
+  closeSession(); munin.hide();
+  const el = document.createElement('div');
+  el.className = 'session ' + kind;
+  el.innerHTML = `
+    <button class="s-close ghost" aria-label="Lukk">✕</button>
+    <p class="s-say" role="status" aria-live="polite"></p>
+    <div class="s-stage"><div class="s-bird">${RAVEN_SVG}</div><span class="s-prop"></span></div>
+    <h2 class="s-title"></h2>
+    <p class="s-sub muted"></p>
+    <ol class="s-steps"></ol>
+    <div class="s-timer"></div>
+    <div class="s-progress"><div></div></div>
+    <div class="s-actions"></div>`;
+  const lvl = levelInfo().level;
+  el.querySelectorAll('[data-gear]').forEach(g => {
+    const u = UNLOCKS.find(x => x.id === g.dataset.gear);
+    g.style.display = state.character.gear.includes(g.dataset.gear) && u.level <= lvl ? '' : 'none';
+  });
+  document.body.appendChild(el); document.body.classList.add('in-session');
+  sess = { el, kind, task, start: Date.now(), step: 0, line: 0 };
+  $('.s-close', el).addEventListener('click', () => ({ together: () => finishTogether(false), tidy: () => finishTidy(), pause: closeSession })[kind]());
+  ({ together: startTogether, tidy: startTidy, pause: startPause })[kind]();
+}
+function sUI({ title, sub, say, prop, actions }) {
+  const set = (sel, v) => { if (v !== undefined) $(sel, sess.el).textContent = v; };
+  set('.s-title', title); set('.s-sub', sub); set('.s-say', say); set('.s-prop', prop);
+  if (actions) {
+    const box = $('.s-actions', sess.el); box.innerHTML = '';
+    for (const a of actions) {
+      const b = Object.assign(document.createElement('button'), { textContent: a.label, className: a.primary ? 'primary' : '' });
+      b.addEventListener('click', a.onClick); box.appendChild(b);
+    }
+  }
+}
+// Nedtelling som tåler at fanen ligger i bakgrunnen (regner fra klokka, ikke fra antall tikk).
+function sRun(secs, onTick, onEnd) {
+  clearInterval(sess.timer);
+  sess.total = secs; sess.end = Date.now() + secs * 1000;
+  const tick = () => {
+    if (!sess) return;
+    const left = Math.max(0, Math.ceil((sess.end - Date.now()) / 1000));
+    $('.s-timer', sess.el).textContent = fmt(left);
+    $('.s-progress div', sess.el).style.width = (1 - left / sess.total) * 100 + '%';
+    onTick?.(sess.total - left);
+    if (left <= 0) { clearInterval(sess.timer); onEnd(); }
+  };
+  sess.timer = setInterval(tick, 250); tick();
+}
+
+function startTogether(again) {
+  const t = sess.task; sess.line = 0; sess.ranFull = sess.ranFull || false;
+  sUI({
+    title: `${t.icon} ${t.title}`, prop: t.icon,
+    sub: t.tiny ? `Minste versjon: ${t.tiny}` : 'Bare to minutter. Du trenger ikke bli ferdig.',
+    say: again === true ? 'To minutter til. Jeg blir her.' : 'Vi gjør det sammen. Klokka går – du starter når du er klar.',
+    actions: [{ label: 'Ferdig! ✓', primary: true, onClick: () => finishTogether(true) }, { label: 'Stopp – det holder', onClick: () => finishTogether(false) }],
+  });
+  sRun(120, (elapsed) => {
+    const i = Math.floor(elapsed / 24);
+    if (i > sess.line && TOGETHER_LINES[i - 1]) { sess.line = i; sUI({ say: TOGETHER_LINES[i - 1] }); }
+  }, () => {
+    sess.ranFull = true;
+    sUI({ say: 'To minutter er gått! Det teller, uansett hvor langt du kom.', actions: [
+      { label: 'Ferdig! ✓', primary: true, onClick: () => finishTogether(true) },
+      { label: 'To minutter til', onClick: () => startTogether(true) },
+      { label: 'Det holder for nå', onClick: () => finishTogether(false) },
+    ] });
+  });
+}
+function finishTogether(done) {
+  const task = sess.task;
+  const tried = done || sess.ranFull || Date.now() - sess.start > 30000;
+  const before = levelInfo();
+  if (tried) bumpSession('together');
+  closeSession();
+  if (done) { complete(task.id, before); return; }
+  save(); render();
+  if (!gainXP(before)) munin.say(tried ? 'Du prøvde, og det teller. Oppgaven står der til du er klar – eller ikke.' : 'Helt greit. Vi kan prøve igjen en annen gang.', { mood: 'calm', duration: 6000 });
+}
+
+function startPause() {
+  sUI({ title: 'Pause', prop: '☕', sub: 'Ingenting å gjøre akkurat nå. Bare vær her.', say: 'Jeg hviler sammen med deg.',
+    actions: [{ label: 'Jeg er klar igjen', primary: true, onClick: endPause }] });
+  sRun(300, null, () => sUI({ say: 'Pausen er over. Ta en til hvis du trenger det.', actions: [
+    { label: 'Ferdig', primary: true, onClick: endPause }, { label: 'Fem minutter til', onClick: startPause }] }));
+}
+function endPause() { closeSession(); munin.say('Velkommen tilbake. Ingen hast.', { mood: 'calm', duration: 5000 }); }
+
+function startTidy() {
+  showTidyStep();
+  sRun(TIDY_STEPS.length * 60, (elapsed) => {
+    const i = Math.min(TIDY_STEPS.length - 1, Math.floor(elapsed / 60));
+    if (i > sess.step) { sess.step = i; showTidyStep(); }
+  }, () => finishTidy(true));
+}
+function showTidyStep() {
+  const st = TIDY_STEPS[sess.step], last = sess.step === TIDY_STEPS.length - 1;
+  sUI({ title: `${st.icon} ${st.title}`, sub: st.text, say: st.say, prop: st.icon, actions: [
+    { label: last ? 'Ferdig! ✓' : 'Neste ▶', primary: true, onClick: () => {
+      if (last) { finishTidy(true); return; }
+      sess.step++; sess.end = Date.now() + (sess.total - sess.step * 60) * 1000; showTidyStep();
+    } },
+    { label: 'Stopp – det holder', onClick: () => finishTidy() },
+  ] });
+  $('.s-steps', sess.el).innerHTML = TIDY_STEPS.map((x, i) => `<li class="${i < sess.step ? 'done' : i === sess.step ? 'cur' : ''}">${x.icon}</li>`).join('');
+}
+function finishTidy(full) {
+  const tried = full || sess.step > 0 || Date.now() - sess.start > 30000;
+  const before = levelInfo();
+  if (tried) bumpSession('tidy');
+  closeSession(); save(); render();
+  if (gainXP(before)) return;
+  munin.say(full ? 'Ferdig! Nå stopper vi – på ordentlig. Rommet er litt lettere nå, og det er kanskje du også.'
+    : tried ? 'Det holder! Alt du rakk, er gjort. Resten løper ingen steder.' : 'Helt greit. Vi tar det en annen gang.', { mood: full ? 'party' : 'calm', duration: 7000 });
+}
 
 // Munin peeks out of the way while the list scrolls.
 let peekTimer;
@@ -253,9 +438,11 @@ function renderToday(main) {
       </ul>
     </section>
 
+    <button class="card tidy-card" id="tidyBtn"><span>🧹</span><span><b>Rydd med Munin</b><br><small class="muted">Fem minutter, ett steg om gangen. Så stopper vi.</small></span></button>
+
     <section class="card stats">
       <div><b>${daysShowedUp()}</b><span>dager du var med</span></div>
-      <div><b>${Object.values(state.done).reduce((n, a) => n + a.length, 0)}</b><span>ting gjort totalt</span></div>
+      <div><b>${totalDone()}</b><span>ting gjort totalt</span></div>
     </section>`;
 
   main.querySelectorAll('[data-energy]').forEach(b => b.addEventListener('click', () => setEnergy(b.dataset.energy)));
@@ -265,6 +452,8 @@ function renderToday(main) {
   main.querySelectorAll('[data-done]').forEach(b => b.addEventListener('click', () => complete(b.dataset.done)));
   main.querySelectorAll('[data-undo]').forEach(b => b.addEventListener('click', () => undo(b.dataset.undo)));
   main.querySelectorAll('[data-skip]').forEach(b => b.addEventListener('click', () => skip(b.dataset.skip)));
+  main.querySelectorAll('[data-together]').forEach(b => b.addEventListener('click', () => openSession('together', state.tasks.find(t => t.id === b.dataset.together))));
+  $('#tidyBtn', main).addEventListener('click', () => openSession('tidy'));
 }
 function taskRow(t, showTiny) {
   const done = isDone(t.id), skipped = isSkipped(t.id);
@@ -275,8 +464,10 @@ function taskRow(t, showTiny) {
       <div class="task-title"><span class="ico">${esc(t.icon || '•')}</span>${esc(t.title)}</div>
       <div class="task-meta">${t.time ? `<span class="${late ? 'late' : ''}">${esc(t.time)}</span>` : ''}${skipped ? '<span>hoppet over – det er greit</span>' : ''}</div>
       ${(showTiny || late) && t.tiny && !done && !skipped ? `<div class="tiny">🐾 Minste versjon: ${esc(t.tiny)}</div>` : ''}
+      ${!done && !skipped ? `<div class="task-actions">
+        <button class="small soft" data-together="${t.id}">▶ Gjør det sammen</button>
+        <button class="ghost small" data-skip="${t.id}" title="Hopp over i dag">Ikke i dag</button></div>` : ''}
     </div>
-    ${!done && !skipped ? `<button class="ghost small" data-skip="${t.id}" title="Hopp over i dag">Ikke i dag</button>` : ''}
   </li>`;
 }
 function setEnergy(v) {
@@ -286,17 +477,24 @@ function setEnergy(v) {
   munin.say(pick(v === 'low' ? MUNIN.lowEnergy : v === 'good' ? MUNIN.goodEnergy : MUNIN.okayEnergy)
     + (v === 'low' ? ' Og i dag teller alt dobbelt XP.' : ''), { mood: v === 'low' ? 'calm' : 'happy' });
 }
-function complete(id) {
+function complete(id, before = levelInfo()) {
   const k = dayKey();
-  const before = levelInfo();
-  if (!isDone(id)) list(state.done, k).push(id);
+  const wasDone = isDone(id);
+  if (!wasDone) list(state.done, k).push(id);
   state.skipped[k] = (state.skipped[k] || []).filter(x => x !== id);
   save(); render();
   const energy = state.energy[k];
   const visible = todaysTasks().filter(t => energy !== 'low' || showAllOnLowDay || t.essential);
   const allDone = visible.length && visible.every(t => isDone(t.id) || isSkipped(t.id));
+  // Hver oppgave gir en skatt til reiret.
+  let found = '';
+  if (!wasDone) {
+    const items = nestItems(), t = items[items.length - 1];
+    const isNew = !items.slice(0, -1).includes(t);
+    found = `\n${isNew ? 'Ny skatt til reiret' : 'Til reiret'}: ${t.icon} ${t.name}${t.rarity === 'rare' ? ' – den er sjelden! ✨' : ''}`;
+  }
   if (gainXP(before)) return;
-  munin.say(pick(allDone ? MUNIN.allDone : MUNIN.done), { mood: allDone ? 'party' : 'happy', duration: 6000 });
+  munin.say(pick(allDone ? MUNIN.allDone : MUNIN.done) + found, { mood: allDone ? 'party' : 'happy', duration: 7000 });
 }
 function undo(id) {
   const k = dayKey();
@@ -324,7 +522,7 @@ function renderPlan(main) {
             <div class="task-title">${esc(t.title)} ${t.essential ? '<span class="tag">viktig</span>' : ''}</div>
             <div class="task-meta"><span>${esc(repeatLabel(t.repeat))}</span>${t.time ? `<span>⏰ ${esc(t.time)}</span>` : '<span>ingen påminnelse</span>'}</div>
           </div>
-          <button class="ghost small" data-edit="${t.id}">Edit</button>
+          <button class="ghost small" data-edit="${t.id}">Endre</button>
         </li>`).join('') || '<li class="empty">Ingenting her ennå.</li>'}
       </ul></section>`;
   }).join('');
@@ -448,6 +646,10 @@ function renderMe(main) {
       <div><b>${lowDays}</b><span>tunge dager du likevel gjorde noe</span></div>
     </section>
 
+    ${weekCard()}
+
+    ${nestCard()}
+
     <section>
       <div class="section-head"><h2>🎒 Utstyr til Munin</h2></div>
       <p class="muted small">Trykk for å ta på eller av. ${nextUnlock ? `Neste: ${nextUnlock.icon} ${esc(nextUnlock.name)} på nivå ${nextUnlock.level}.` : 'Du har låst opp alt! 👑'}</p>
@@ -467,16 +669,76 @@ function renderMe(main) {
         <li>🌅 Første oppgave i dag: <b>+${XP.firstOfDay} XP</b> bonus</li>
         <li>🔋 Energisjekk: <b>${XP.checkIn} XP</b></li>
         <li>🌬️ Pusteøvelse i guiden: <b>${XP.breathe} XP</b> (opptil 3 om dagen)</li>
+        <li>▶ «Gjør det sammen» med Munin: <b>+${XP.together} XP</b> – også når du ikke blir ferdig</li>
+        <li>🧹 «Rydd med Munin»: <b>${XP.tidy} XP</b></li>
         <li>🪫 På dager med lite energi teller <b>alt dobbelt</b> – fordi det er tyngre da.</li>
         <li>↷ «Ikke i dag» koster ingenting. Du mister aldri XP for å hvile.</li>
       </ul>
     </section>`;
+  $('#sumBtn', main).addEventListener('click', async () => {
+    const ta = $('#sumText', main); ta.hidden = !ta.hidden; if (ta.hidden) return;
+    ta.value = summaryText(14); ta.select();
+    try { await navigator.clipboard.writeText(ta.value); munin.say('Kopiert! Du kan lime den inn hvor du vil.', { duration: 4000 }); } catch { /* teksten vises uansett */ }
+  });
   $('#avatarBtn', main).addEventListener('click', () => { const p = $('#avatarPicker', main); p.hidden = !p.hidden; });
   main.querySelectorAll('[data-avatar]').forEach(b => b.addEventListener('click', () => { state.character.avatar = b.dataset.avatar; save(); render(); }));
   main.querySelectorAll('[data-gear]').forEach(b => b.addEventListener('click', () => {
     equip(b.dataset.gear); render();
     if (state.character.gear.includes(b.dataset.gear)) munin.say(pick(['Hvordan ser jeg ut? Kra! 😎', 'Åh, den kler meg!', 'Jeg føler meg veldig elegant nå.']), { mood: 'happy', duration: 4000 });
   }));
+}
+
+const ENERGY_ICON = { low: '🪫', okay: '🙂', good: '⚡' };
+const ENERGY_WORD = { low: 'lav', okay: 'grei', good: 'god' };
+function lastDays(n) {
+  return [...Array(n)].map((_, i) => {
+    const d = new Date(); d.setDate(d.getDate() - (n - 1 - i));
+    const k = dayKey(d);
+    return { k, d, name: DAY_NAMES[d.getDay()], ids: state.done[k] || [], energy: state.energy[k] };
+  });
+}
+function weekCard() {
+  const days = lastDays(7), today = dayKey();
+  const max = Math.max(3, ...days.map(d => d.ids.length));
+  const total = days.reduce((n, d) => n + d.ids.length, 0), active = days.filter(d => d.ids.length).length;
+  return `<section class="card week">
+    <h2>📅 Uka di</h2>
+    <div class="week-bars">${days.map(d => `
+      <div class="wd ${d.k === today ? 'today' : ''}">
+        <span class="wn">${d.ids.length || ''}</span>
+        <span class="wb"><i style="height:${(d.ids.length / max) * 100}%"></i></span>
+        <span class="we">${ENERGY_ICON[d.energy] || '·'}</span>
+        <span class="wl">${d.name}</span>
+      </div>`).join('')}</div>
+    <p class="muted small">${total ? `Siste 7 dager: <b>${total}</b> ting gjort, fordelt på <b>${active}</b> ${active === 1 ? 'dag' : 'dager'}. Hver av dem var noe du gjorde for deg selv.`
+      : 'En stille uke så langt. Det er lov – og du åpnet meg likevel.'}</p>
+    <button class="ghost small" id="sumBtn">Lag oppsummering (14 dager)</button>
+    <textarea id="sumText" readonly hidden rows="9"></textarea>
+    <p class="muted small">Oppsummeringen kan være nyttig å vise fastlegen eller noen du stoler på.</p>
+  </section>`;
+}
+function summaryText(n) {
+  const title = (id) => state.tasks.find(t => t.id === id)?.title;
+  const rows = lastDays(n).filter(d => d.ids.length || d.energy).map(d => {
+    const names = d.ids.map(title).filter(Boolean);
+    const date = d.d.toLocaleDateString('nb-NO', { weekday: 'short', day: 'numeric', month: 'numeric' });
+    return `${date}: energi ${ENERGY_WORD[d.energy] || 'ikke registrert'}, ${d.ids.length} ting gjort${names.length ? ' (' + names.join(', ') + ')' : ''}`;
+  });
+  return `Munin – oppsummering siste ${n} dager\n` + (rows.join('\n') || 'Ingenting registrert ennå.');
+}
+function nestCard() {
+  const items = nestItems();
+  const counts = new Map(); for (const t of items) counts.set(t.id, (counts.get(t.id) || 0) + 1);
+  return `<section class="card nest-card">
+    <h2>🪺 Munins reir</h2>
+    <p class="muted small">Ravner samler på blanke ting. Hver oppgave du gjør, gir en skatt til reiret. <b>${items.length}</b> skatter · <b>${counts.size}</b> av ${TREASURES.length} slag funnet.</p>
+    <div class="nest"><div class="nest-items">${items.slice(-24).map((t, i) => `<span style="transform:rotate(${(i * 47) % 50 - 25}deg)">${t.icon}</span>`).join('')
+      || '<em>Tomt ennå – den første skatten kommer med den første oppgaven.</em>'}</div></div>
+    <div class="treasure-grid">${TREASURES.map(t => {
+      const c = counts.get(t.id);
+      return `<div class="tr ${t.rarity} ${c ? '' : 'unknown'}"><span>${c ? t.icon : '❔'}</span><small>${c ? esc(t.name) + (c > 1 ? ' ×' + c : '') : '???'}</small></div>`;
+    }).join('')}</div>
+  </section>`;
 }
 
 /* ---------------- Guide ---------------- */
@@ -528,6 +790,7 @@ async function renderSettings(main) {
     <section class="card form">
       <label>Hva skal Munin kalle deg?<input id="sName" value="${esc(s.name)}" placeholder="Navnet ditt (valgfritt)"></label>
       <label class="switch"><input type="checkbox" id="sMunin" ${s.munin ? 'checked' : ''}><span>Vis Munin-ravnen</span></label>
+      ${state.muninPos ? '<p><button class="link" id="sPos">Sett Munin tilbake på plassen sin</button></p>' : '<p class="muted small">Tips: du kan dra Munin dit du vil ha ham.</p>'}
       <label class="switch"><input type="checkbox" id="sNudges" ${s.nudges ? 'checked' : ''}><span>Påminnelser når det er tid for oppgaven</span></label>
       <label class="switch"><input type="checkbox" id="sFollow" ${s.followUp ? 'checked' : ''}><span>Én vennlig ekstra påminnelse hvis oppgaven fortsatt er åpen</span></label>
       <label>Ekstra påminnelse etter
@@ -554,6 +817,7 @@ async function renderSettings(main) {
   const upd = (k, v) => { state.settings[k] = v; save(); };
   $('#sName').addEventListener('change', e => upd('name', e.target.value.trim()));
   $('#sMunin').addEventListener('change', e => { upd('munin', e.target.checked); munin.setEnabled(e.target.checked); });
+  $('#sPos')?.addEventListener('click', () => { state.muninPos = null; munin.setPosition(null); save(); render(); });
   $('#sNudges').addEventListener('change', e => upd('nudges', e.target.checked));
   $('#sFollow').addEventListener('change', e => upd('followUp', e.target.checked));
   $('#sFollowMins').addEventListener('change', e => upd('followUpMins', +e.target.value));
@@ -575,14 +839,14 @@ async function renderSettings(main) {
       const data = JSON.parse(await e.target.files[0].text());
       if (!Array.isArray(data.tasks)) throw new Error('bad file');
       state = { ...defaultState(), ...data, settings: { ...defaultState().settings, ...data.settings }, character: { ...defaultState().character, ...data.character } };
-      save(); munin.setEnabled(state.settings.munin); render();
+      ensureSeed(); save(); munin.setEnabled(state.settings.munin); munin.setPosition(state.muninPos); applyGear(); render();
       munin.say('Sånn! Alle oppgavene dine er tilbake.', { duration: 5000 });
     } catch { munin.say('Hmm, den fila ser ikke ut som en Munin-sikkerhetskopi.', { mood: 'curious', duration: 6000 }); }
   });
   $('#reset').addEventListener('click', (e) => {
     const b = e.currentTarget;
     if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = 'Trykk igjen – dette sletter alt'; return; }
-    state = defaultState(); save(); munin.setEnabled(true); render();
+    state = defaultState(); ensureSeed(); save(); munin.setEnabled(true); munin.setPosition(null); applyGear(); render();
   });
 }
 
@@ -607,7 +871,7 @@ function renderOnboarding(main) {
     state.settings.name = $('#oName').value.trim();
     const picked = [...main.querySelectorAll('.starter input:checked')].map(c => TEMPLATES[+c.value]);
     state.tasks = picked.map(t => ({ ...structuredClone(t), id: uid(), start: dayKey() }));
-    state.onboarded = true;
+    state.onboarded = true; state.lastOpen = dayKey();
     save();
     document.body.classList.remove('onboarding');
     go('today');
@@ -679,13 +943,53 @@ function fire(t, body) {
   });
 }
 
+/* ---------------- kveldsord, velkommen tilbake, Hugin ---------------- */
+// Kveldsord: en kort oppsummering av dagen, én gang per kveld.
+function eveningWord() {
+  const h = new Date().getHours(), k = dayKey();
+  if (h < 19 || h >= 23 || state.eveningShown === k || sess || munin.blocking) return false;
+  state.eveningShown = k; save();
+  const names = (state.done[k] || []).map(id => state.tasks.find(t => t.id === id)?.title).filter(Boolean);
+  const n = (state.done[k] || []).length;
+  munin.say(n ? `Kveldsord: i dag gjorde du ${n} ting${names.length ? ' – ' + names.join(', ') : ''}. ${pick(MENU.eveningDid)}`
+    : `Kveldsord: i dag var en hviledag. ${pick(MENU.eveningRest)}`, { mood: 'calm', actions: [{ label: 'God kveld, Munin 🌙', primary: true }] });
+  return true;
+}
+function bootGreeting() {
+  const k = dayKey(), last = state.lastOpen;
+  const gap = last ? Math.round((parseKey(k) - parseKey(last)) / 86400000) : 0;
+  state.lastOpen = k;
+  if (gap >= 3) {
+    // Velkommen tilbake: bare glede og en bonus – ikke et ord om fraværet.
+    const before = levelInfo(); state.comebacks[k] = true; save();
+    munin.hearts();
+    if (!gainXP(before)) munin.say(pick(MENU.comeback), { mood: 'party', actions: [{ label: 'Godt å se deg også', primary: true }] });
+    return;
+  }
+  save();
+  if (eveningWord() || isNight()) return;
+  munin.say(pick(greetingPool()) + (state.energy[k] ? '' : ' Hvordan er energien i dag?'), { mood: 'happy', duration: state.energy[k] ? 7000 : 10000 });
+  // En sjelden gang stikker Hugin innom.
+  if (state.hugin !== k && Math.random() < 0.1) setTimeout(() => {
+    if (munin.blocking || sess) return;
+    state.hugin = k; save();
+    munin.visit(); munin.say(pick(MENU.hugin), { mood: 'happy', duration: 9000 });
+  }, 9000);
+}
+
 /* ---------------- boot ---------------- */
 let lastDay = dayKey();
 setInterval(() => {
   tick();
+  munin.setSleepy(isNight());
   if (dayKey() !== lastDay) { lastDay = dayKey(); showAllOnLowDay = false; render(); scheduleAndroid(); }
 }, 20000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { render(); tick(); } });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  if (!sess) render();
+  tick();
+  if (state.onboarded && !munin.open) eveningWord();
+});
 
 // Android: tapping a notification opens Today.
 try {
@@ -694,17 +998,17 @@ try {
 // Desktop: tray menu can switch views.
 window.muninDesktop?.onNavigate?.((v) => go(v));
 
+if (!state.character.seed) { ensureSeed(); save(); }
 // Eksisterende brukere skal ikke få «nivå opp» for gammel XP ved første oppstart.
 if (state.character.seenLevel < levelInfo().level) { state.character.seenLevel = levelInfo().level; save(); }
 applyGear();
+munin.setPosition(state.muninPos);
+munin.onMove = (pos) => { state.muninPos = pos; save(); };
+munin.setSleepy(isNight());
 render();
 if (state.onboarded) {
   scheduleAndroid();
-  setTimeout(() => {
-    const k = dayKey();
-    if (!state.energy[k]) munin.say(pick(greetingPool()) + ' Hvordan er energien i dag?', { mood: 'happy', duration: 10000 });
-    else munin.say(pick(greetingPool()), { mood: 'happy', duration: 7000 });
-  }, 700);
+  setTimeout(bootGreeting, 700);
   tick();
 }
 

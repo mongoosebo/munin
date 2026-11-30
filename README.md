@@ -8,6 +8,12 @@ Munin er en liten ravn – en snillere fetter av Clippy fra gamle Office – som
 ## Funksjoner
 - **I dag** med energisjekk. På dager med lite energi vises bare det viktigste, i *minste versjon* («bare vask ansiktet»).
 - **XP og nivåer**: karakteren din går opp i nivå (fra «Ravneunge» til «Odins venn»), og Munin får nytt utstyr. Tunge dager gir dobbel XP, og du mister aldri noe for å hvile.
+- **Gjør det sammen**: Munin starter en to-minutters nedtelling og gjør oppgaven sammen med deg. Du får XP for å prøve, også når du ikke blir ferdig.
+- **Rydd med Munin**: guidet fem-minutters runde (søppel, oppvask, klær, ting med plass, ting uten plass) – og så stopper vi.
+- **Munins meny**: trykk på ham for «Gi meg én liten ting», pause, «Jeg orker ingenting i dag», småprat eller en klapp. Han kan dras dit du vil, sover om natta, og Hugin stikker innom en sjelden gang.
+- **Munins reir**: hver oppgave gir en skatt (24 slag, noen sjeldne).
+- **Kveldsord og uka di**: kort oppsummering om kvelden, ukesoversikt med energi, og en tekstoppsummering du kan vise fastlegen.
+- **Velkommen tilbake**: etter noen dager borte får du bare glede og en bonus – aldri et ord om fraværet.
 - **«Ikke i dag»**-knapp – å hoppe over er lov og telles aldri mot deg.
 - **Plan** med oppgaver hver dag, på bestemte ukedager, med noen dagers mellomrom, eller én gang. Påminnelsestid og ferdige forslag.
 - **Påminnelser** til riktig tid, pluss én valgfri vennlig ekstra påminnelse (på nettsiden bare mens den er åpen).

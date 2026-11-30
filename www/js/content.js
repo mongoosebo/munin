@@ -230,6 +230,9 @@ export const XP = {
   firstOfDay: 5,    // bonus for første oppgave i dag («du var med»)
   checkIn: 5,       // energisjekk
   breathe: 10,      // fullført pusteøvelse (maks 3 per dag)
+  together: 5,      // «Gjør det sammen»-økt (maks 3 per dag) – også hvis du ikke ble ferdig
+  tidy: 15,         // «Rydd med Munin»-økt (maks 2 per dag)
+  comeback: 20,     // velkommen tilbake-bonus etter noen dager borte
   lowDayMultiplier: 2, // på dager med lite energi teller alt dobbelt
 };
 
@@ -257,4 +260,66 @@ export const LEVEL_UP = [
   'NIVÅ OPP! Du er nå {title}! Jeg er så stolt at fjærene mine står rett ut. 🎉',
   'Kra kra KRA! Nivå {level} – {title}! Se hvor langt du har kommet.',
   'Du gikk opp til nivå {level}! Det er bygget av mange små steg. Alle sammen dine.',
+];
+
+/* ---------------- Munins meny og småprat ---------------- */
+export const MENU = {
+  open: ['Hva kan jeg gjøre for deg?', 'Kra? Jeg er her. Hva trenger du?', 'Hei! Hva har du lyst til?'],
+  pet: ['Kraaa… det var godt. 🤍', 'Åh! Mer av det, takk.', 'Fjærene mine ble helt myke nå.', 'Du er snill. Vet du det?'],
+  comeback: [
+    'Der er du! Så godt å se deg. Jeg har spart en bonus til deg. 🤍',
+    'Kra! Du kom. Det gjør meg glad. Her er litt ekstra XP, bare fordi du åpnet meg.',
+  ],
+  hugin: [
+    'Se, Hugin stakk innom! Han sier han har tenkt på deg. (Det er jobben hans.)',
+    'Broren min Hugin er på besøk. Han synes du gjør det bra. Jeg er enig.',
+  ],
+  eveningDid: ['Det er en ordentlig dag, det.', 'Jeg har skrevet det i hukommelsen.', 'Alt det der var deg. Sov godt snart.'],
+  eveningRest: ['Hviledager er også dager. Jeg er her i morgen.', 'Noen dager er bare for å komme seg gjennom. Det klarte du.'],
+};
+
+// «Gjør det sammen» – det Munin sier underveis (ca. hvert 24. sekund).
+export const TOGETHER_LINES = [
+  'Du er i gang – det var det vanskeligste.',
+  'Ikke tenk på resten. Bare dette.',
+  'Halvveis! Jeg holder følge.',
+  'Kra! Nesten der.',
+];
+
+// «Rydd med Munin» – ett minutt per steg.
+export const TIDY_STEPS = [
+  { icon: '🗑️', title: 'Søppel', text: 'Ta en pose og plukk bare søppel. Ingenting annet.', say: 'Bare søppel nå. Jeg holder posen. (I tankene.)' },
+  { icon: '🍽️', title: 'Oppvask', text: 'Samle kopper og tallerkener på ett sted. Du trenger ikke vaske dem.', say: 'Vi bare flytter dem. Vasking er en annen dag.' },
+  { icon: '👕', title: 'Klær', text: 'Alt tøy i én haug eller kurv. Rent og skittent kan sorteres senere.', say: 'Én haug. Hauger er helt fine.' },
+  { icon: '📦', title: 'Ting med plass', text: 'Legg tilbake fem ting som har en plass.', say: 'Fem ting. Jeg teller: kra, kra, kra…' },
+  { icon: '🧺', title: 'Ting uten plass', text: 'Legg resten i én eske eller ett hjørne. Ferdig.', say: 'Siste steg! Alt uten plass får bo i en eske.' },
+];
+
+/* ---------------- Munins reir ---------------- */
+// Hver fullførte oppgave gir én skatt. De fleste er vanlige, noen er sjeldne.
+export const TREASURES = [
+  { id: 'button',  icon: '🔘', name: 'Knapp',          rarity: 'common' },
+  { id: 'coin',    icon: '🪙', name: 'Mynt',           rarity: 'common' },
+  { id: 'clip',    icon: '📎', name: 'Binders',        rarity: 'common' },
+  { id: 'pin',     icon: '🧷', name: 'Sikkerhetsnål',  rarity: 'common' },
+  { id: 'feather', icon: '🪶', name: 'Fin fjær',       rarity: 'common' },
+  { id: 'nut',     icon: '🌰', name: 'Nøtt',           rarity: 'common' },
+  { id: 'shell',   icon: '🐚', name: 'Skjell',         rarity: 'common' },
+  { id: 'leaf',    icon: '🍂', name: 'Høstblad',       rarity: 'common' },
+  { id: 'thread',  icon: '🧵', name: 'Trådsnelle',     rarity: 'common' },
+  { id: 'screw',   icon: '🔩', name: 'Blank skrue',    rarity: 'common' },
+  { id: 'stone',   icon: '🪨', name: 'Glatt stein',    rarity: 'common' },
+  { id: 'key',     icon: '🔑', name: 'Gammel nøkkel',  rarity: 'uncommon' },
+  { id: 'ring',    icon: '💍', name: 'Ring',           rarity: 'uncommon' },
+  { id: 'bell',    icon: '🔔', name: 'Bjelle',         rarity: 'uncommon' },
+  { id: 'magnet',  icon: '🧲', name: 'Magnet',         rarity: 'uncommon' },
+  { id: 'ribbon',  icon: '🎀', name: 'Silkebånd',      rarity: 'uncommon' },
+  { id: 'bead',    icon: '🧿', name: 'Glassperle',     rarity: 'uncommon' },
+  { id: 'star',    icon: '⭐', name: 'Blank stjerne',   rarity: 'uncommon' },
+  { id: 'marble',  icon: '🔮', name: 'Klinkekule',     rarity: 'uncommon' },
+  { id: 'gem',     icon: '💎', name: 'Edelsten',       rarity: 'rare' },
+  { id: 'trophy',  icon: '🏆', name: 'Bitteliten pokal', rarity: 'rare' },
+  { id: 'fallen',  icon: '🌟', name: 'Stjerneskudd',   rarity: 'rare' },
+  { id: 'runekey', icon: '🗝️', name: 'Runenøkkel',     rarity: 'rare' },
+  { id: 'medal',   icon: '🏅', name: 'Odins medalje',  rarity: 'rare' },
 ];

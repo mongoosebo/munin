@@ -1,7 +1,7 @@
 // Munin – the little raven helper (in the spirit of Clippy, but kinder).
 // Floats in the corner, pops up with a speech bubble, blinks, hops and reacts.
 
-const RAVEN_SVG = `
+export const RAVEN_SVG = `
 <svg class="raven" viewBox="0 0 120 130" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
   <defs>
     <linearGradient id="rvBody" x1="0" y1="0" x2="0" y2="1">
@@ -99,16 +99,19 @@ const RAVEN_SVG = `
 export class Munin {
   constructor(root) {
     this.root = root;
-    this.queue = [];
     this.hideTimer = null;
     this.enabled = true;
+    this.sleepy = false;    // sover om natta (til noen snakker til ham)
+    this.blocking = false;  // boblen venter på et svar
+    this.pos = null;        // egen plassering etter at han er dratt
+    this.onMove = null;
     root.innerHTML = `
       <div class="munin-bubble" role="status" aria-live="polite" hidden>
         <button class="bubble-close" aria-label="Lukk">×</button>
         <p class="bubble-text"></p>
         <div class="bubble-actions"></div>
       </div>
-      <button class="munin-bird" aria-label="Munin-ravnen – trykk for en melding">${RAVEN_SVG}</button>`;
+      <button class="munin-bird" aria-label="Munin-ravnen – trykk for meny, dra for å flytte">${RAVEN_SVG}<span class="zzz" aria-hidden="true">z z z</span></button>`;
     this.bubble = root.querySelector('.munin-bubble');
     this.textEl = root.querySelector('.bubble-text');
     this.actionsEl = root.querySelector('.bubble-actions');
@@ -116,7 +119,11 @@ export class Munin {
     root.querySelector('.bubble-close').addEventListener('click', () => this.hide());
     this._blinkLoop();
     this._followPointer();
+    this._drag();
+    window.addEventListener('resize', () => this.setPosition(this.pos));
   }
+
+  get open() { return !this.bubble.hidden; }
 
   /** Vis utstyret med disse id-ene (resten skjules). */
   setGear(ids = []) {
@@ -131,17 +138,24 @@ export class Munin {
     if (!on) this.hide();
   }
 
+  setSleepy(on) {
+    this.sleepy = on;
+    this.bird.classList.toggle('sleep', on && this.bubble.hidden);
+  }
+
   /**
-   * Show a message. actions: [{label, onClick, primary}]
-   * mood: 'happy' | 'curious' | 'calm' | 'party'
+   * Vis en melding. actions: [{label, onClick, primary}]
+   * mood: 'happy' | 'curious' | 'calm' | 'party'. menu: vis knappene som en liste.
    */
-  say(text, { actions = [], mood = 'happy', duration = 12000 } = {}) {
+  say(text, { actions = [], mood = 'happy', duration = 12000, menu = false } = {}) {
     if (!this.enabled) return;
-    // Don't let small talk replace a question that is waiting for an answer.
-    if (!actions.length && !this.bubble.hidden && this.actionsEl.children.length) return;
+    // Småprat skal ikke erstatte et spørsmål som venter på svar.
+    if (!actions.length && !this.bubble.hidden && this.blocking) return;
     clearTimeout(this.hideTimer);
     this.textEl.textContent = text;
     this.actionsEl.innerHTML = '';
+    this.actionsEl.classList.toggle('menu', menu);
+    this.blocking = actions.length > 0 && !menu;
     for (const a of actions) {
       const b = document.createElement('button');
       b.textContent = a.label;
@@ -149,6 +163,7 @@ export class Munin {
       b.addEventListener('click', () => { this.hide(); a.onClick?.(); });
       this.actionsEl.appendChild(b);
     }
+    this.bird.classList.remove('sleep');
     this.bubble.hidden = false;
     this.bubble.classList.remove('pop'); void this.bubble.offsetWidth; this.bubble.classList.add('pop');
     this.react(mood);
@@ -158,6 +173,8 @@ export class Munin {
   hide() {
     clearTimeout(this.hideTimer);
     this.bubble.hidden = true;
+    this.blocking = false;
+    if (this.sleepy) this.bird.classList.add('sleep');
   }
 
   react(mood) {
@@ -167,7 +184,76 @@ export class Munin {
     this.bird.classList.add(cls);
   }
 
-  onTap(fn) { this.bird.addEventListener('click', fn); }
+  /** Små hjerter som flyr opp fra Munin. */
+  hearts(n = 6) {
+    const r = this.bird.getBoundingClientRect();
+    for (let i = 0; i < n; i++) {
+      const h = document.createElement('span');
+      h.className = 'heart';
+      h.textContent = ['💜', '🤍', '💙'][i % 3];
+      h.style.left = r.left + r.width * (0.15 + Math.random() * 0.7) + 'px';
+      h.style.top = r.top + r.height * 0.2 + 'px';
+      h.style.animationDelay = i * 110 + 'ms';
+      document.body.appendChild(h);
+      setTimeout(() => h.remove(), 2200);
+    }
+  }
+
+  /** Broren Hugin kommer på et kort besøk. */
+  visit(ms = 9000) {
+    if (this.bird.querySelector('.hugin')) return;
+    const h = document.createElement('span');
+    h.className = 'hugin';
+    h.innerHTML = RAVEN_SVG;
+    h.querySelectorAll('[data-gear]').forEach(g => g.remove());
+    this.bird.appendChild(h);
+    setTimeout(() => { h.classList.add('leave'); setTimeout(() => h.remove(), 700); }, ms);
+  }
+
+  onTap(fn) {
+    this.bird.addEventListener('click', () => {
+      if (this._dragged) { this._dragged = false; return; }
+      fn();
+    });
+  }
+
+  /** Plasser Munin et bestemt sted ({x, y} = øvre venstre hjørne), eller null for standardplassen. */
+  setPosition(pos) {
+    this.pos = pos;
+    const s = this.root.style, c = this.root.classList;
+    if (!pos) { s.left = s.right = s.top = s.bottom = ''; c.remove('moved', 'left', 'top'); return; }
+    const w = this.bird.offsetWidth || 80, h = this.bird.offsetHeight || 90;
+    const x = Math.max(0, Math.min(innerWidth - w, pos.x)), y = Math.max(0, Math.min(innerHeight - h, pos.y));
+    const left = x + w / 2 < innerWidth / 2, top = y < 260;
+    c.add('moved'); c.toggle('left', left); c.toggle('top', top);
+    s.left = left ? x + 'px' : 'auto'; s.right = left ? 'auto' : (innerWidth - x - w) + 'px';
+    s.top = top ? y + 'px' : 'auto'; s.bottom = top ? 'auto' : (innerHeight - y - h) + 'px';
+  }
+
+  _drag() {
+    let start = null;
+    this.bird.addEventListener('pointerdown', (e) => {
+      const r = this.bird.getBoundingClientRect();
+      start = { x: e.clientX, y: e.clientY, ox: e.clientX - r.left, oy: e.clientY - r.top, moved: false };
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (!start) return;
+      if (!start.moved && Math.hypot(e.clientX - start.x, e.clientY - start.y) < 10) return;
+      if (!start.moved) { start.moved = true; this.hide(); this.root.classList.add('dragging'); }
+      this.setPosition({ x: e.clientX - start.ox, y: e.clientY - start.oy });
+    });
+    const end = () => {
+      if (!start) return;
+      if (start.moved) {
+        this._dragged = true; setTimeout(() => { this._dragged = false; }, 60);
+        this.root.classList.remove('dragging');
+        this.onMove?.(this.pos);
+      }
+      start = null;
+    };
+    window.addEventListener('pointerup', end);
+    window.addEventListener('pointercancel', end);
+  }
 
   _blinkLoop() {
     const blink = () => {
@@ -178,7 +264,7 @@ export class Munin {
     setTimeout(blink, 1500);
   }
 
-  // The eye follows the pointer a little – a classic helper trick.
+  // Øyet følger pekeren litt – et klassisk hjelper-triks.
   _followPointer() {
     const pupil = this.root.querySelector('.rv-pupil');
     window.addEventListener('pointermove', (e) => {
