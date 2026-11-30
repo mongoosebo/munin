@@ -4,7 +4,7 @@ import { Munin, RAVEN_SVG } from './munin.js';
 import * as notify from './notify.js';
 
 /* ---------------- storage ---------------- */
-const VERSION = 'v1.9'; // vises nederst i Innstillinger
+const VERSION = 'v1.10'; // vises nederst i Innstillinger
 const KEY = 'munin.v1';
 const defaultState = () => ({
   onboarded: false,
@@ -621,6 +621,7 @@ function todaysTasks() {
   return state.tasks.filter(t => isDue(t, now)).sort((a, b) => (a.time || '99').localeCompare(b.time || '99'));
 }
 let showAllOnLowDay = false;
+let affirmIdx = new Date().getDate(); // dagens setning først, «Neste» blar videre
 function renderToday(main) {
   const k = dayKey();
   const energy = state.energy[k];
@@ -640,7 +641,8 @@ function renderToday(main) {
 
     ${xpCard()}
 
-    <section class="card affirm"><span class="quote-mark">“</span><p>${esc(AFFIRMATIONS[(new Date().getDate()) % AFFIRMATIONS.length])}</p></section>
+    <section class="card affirm"><span class="quote-mark">“</span><p id="affirmText" aria-live="polite">${esc(AFFIRMATIONS[affirmIdx % AFFIRMATIONS.length])}</p>
+      <button class="ghost small" id="affirmNext">Neste ›</button></section>
 
     <section class="card energy">
       <h2>Hvordan er energien i dag?</h2>
@@ -674,6 +676,12 @@ function renderToday(main) {
     </section>`;
 
   main.querySelectorAll('[data-energy]').forEach(b => b.addEventListener('click', () => setEnergy(b.dataset.energy)));
+  $('#affirmNext', main).addEventListener('click', () => {
+    affirmIdx++;
+    const p = $('#affirmText', main);
+    p.textContent = AFFIRMATIONS[affirmIdx % AFFIRMATIONS.length];
+    p.classList.remove('swap'); void p.offsetWidth; p.classList.add('swap');
+  });
   $('#showAll', main)?.addEventListener('click', () => { showAllOnLowDay = true; render(); });
   $('#showLess', main)?.addEventListener('click', () => { showAllOnLowDay = false; render(); });
   main.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => go(b.dataset.go)));

@@ -523,3 +523,9 @@ body.in-intro .munin > * { pointer-events: none; }
 @media (prefers-reduced-motion: reduce) {
   .session.breathe .s-bird .raven, .session.breathe .s-bird .rv-chest, .session.breathe .s-bird .rv-head, .session.breathe .s-bird .rv-wing { transition-duration: var(--dur, 4s) !important; }
 }
+
+/* «Neste»-knapp på dagens setning */
+.affirm { display: flex; align-items: center; gap: 12px; }
+.affirm p { flex: 1; }
+.affirm button { flex: 0 0 auto; background: var(--surface); }
+.affirm p.swap { animation: irise .35s both; }
