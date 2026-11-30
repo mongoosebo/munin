@@ -4,7 +4,7 @@ import { Munin, RAVEN_SVG } from './munin.js';
 import * as notify from './notify.js';
 
 /* ---------------- storage ---------------- */
-const VERSION = 'v1.8'; // vises nederst i Innstillinger
+const VERSION = 'v1.9'; // vises nederst i Innstillinger
 const KEY = 'munin.v1';
 const defaultState = () => ({
   onboarded: false,
@@ -525,6 +525,8 @@ const BREATH_ROUNDS = 6;
 function startBreathe() {
   const el = sess.el;
   if (!$('.breath-circle', el)) $('.s-stage', el).insertAdjacentHTML('afterend', '<div class="breather"><div class="breath-circle"><span></span></div></div>');
+  // Små luftpust som kommer ut av nebbet når han puster ut.
+  if (!$('.s-air', el)) $('.s-stage', el).insertAdjacentHTML('beforeend', '<span class="s-air" aria-hidden="true"><i></i><i></i><i></i></span>');
   const c = $('.breath-circle', el), label = $('span', c), bird = $('.s-bird', el);
   sUI({ title: 'Pust med Munin', prop: '',
     sub: 'Rolig pust med lang utpust kan roe kroppen når du er stresset, urolig eller har tankekjør.',

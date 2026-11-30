@@ -1,6 +1,6 @@
 // Frakoblet-støtte for nettsiden.
 // Nett først: du får alltid nyeste versjon når du er på nett. Den lagrede kopien brukes bare uten nett.
-const CACHE = 'munin-v10';
+const CACHE = 'munin-v11';
 const FILES = ['./', 'index.html', 'css/styles.css', 'js/app.js', 'js/content.js', 'js/munin.js', 'js/notify.js',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'manifest.webmanifest'];
 self.addEventListener('install', e => e.waitUntil(

@@ -496,3 +496,30 @@ body.in-intro .munin > * { pointer-events: none; }
 .session.breathe .breather { min-height: 200px; padding: 30px 0 14px; }
 .session.breathe .s-timer { font-size: 1rem; font-weight: 600; color: var(--muted); min-height: 1.3em; }
 .session.breathe .s-title { margin-top: 0; }
+
+/* Munin puster: fyller brystet og blir stor på innpust, holder, og synker sammen på utpust. */
+.rv-chest { transform-origin: 60px 96px; }
+.session.breathe .s-stage { width: 124px; height: 136px; margin: 26px 0 22px; }
+.session.breathe .s-bird, .session.breathe .s-bird.grow, .session.breathe .s-bird.hold { transform: none; transition: none; }
+.session.breathe .s-bird .raven { transform-origin: 50% 62%; }
+.session.breathe .s-bird .raven,
+.session.breathe .s-bird .rv-chest,
+.session.breathe .s-bird .rv-head,
+.session.breathe .s-bird .rv-wing { transition: transform var(--dur, 4s) ease-in-out; }
+.session.breathe .s-bird.grow .raven, .session.breathe .s-bird.hold .raven { transform: scale(1.32); }
+.session.breathe .s-bird.grow .rv-chest, .session.breathe .s-bird.hold .rv-chest { transform: scale(1.2, 1.1); }
+.session.breathe .s-bird.grow .rv-head, .session.breathe .s-bird.hold .rv-head { transform: translateY(-6px) rotate(-8deg); }
+.session.breathe .s-bird.grow .rv-wing, .session.breathe .s-bird.hold .rv-wing { transform: translateX(-5px) rotate(-10deg); }
+/* Øynene lukkes rolig mens han puster ut. */
+.session.breathe .s-bird .rv-lid { transition: transform .5s ease; }
+.session.breathe .s-bird.shrink .rv-lid { transform: scaleY(1); }
+.s-air { position: absolute; left: 92%; top: 36%; width: 60px; height: 20px; pointer-events: none; }
+.s-air i { position: absolute; left: 0; top: 6px; width: 9px; height: 9px; border-radius: 50%; background: var(--accent-2); opacity: 0; }
+.s-bird.shrink ~ .s-air i { animation: airpuff 2s ease-out infinite; }
+.s-air i:nth-child(2) { animation-delay: .65s !important; top: 0; }
+.s-air i:nth-child(3) { animation-delay: 1.3s !important; top: 11px; }
+@keyframes airpuff { 0% { opacity: 0; transform: translateX(0) scale(.5); } 25% { opacity: .7; } 100% { opacity: 0; transform: translateX(52px) scale(1.5); } }
+.session.breathe .breather { min-height: 180px; padding: 24px 0 12px; }
+@media (prefers-reduced-motion: reduce) {
+  .session.breathe .s-bird .raven, .session.breathe .s-bird .rv-chest, .session.breathe .s-bird .rv-head, .session.breathe .s-bird .rv-wing { transition-duration: var(--dur, 4s) !important; }
+}

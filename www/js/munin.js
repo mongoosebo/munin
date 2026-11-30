@@ -26,9 +26,11 @@ export const RAVEN_SVG = `
   <!-- tail -->
   <path d="M38 98 L18 118 L30 116 L26 126 L46 104 Z" fill="#161a29"/>
   <!-- body -->
+  <g class="rv-chest">
   <ellipse cx="60" cy="82" rx="32" ry="34" fill="url(#rvBody)"/>
   <!-- belly sheen -->
   <ellipse cx="66" cy="90" rx="17" ry="20" fill="#454e72" opacity=".55"/>
+  </g>
   <!-- wing -->
   <g class="rv-wing">
     <path d="M34 72 C22 88 26 108 46 112 C44 98 46 84 52 74 Z" fill="url(#rvWing)"/>
