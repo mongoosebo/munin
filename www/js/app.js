@@ -4,7 +4,7 @@ import { Munin, RAVEN_SVG } from './munin.js';
 import * as notify from './notify.js';
 
 /* ---------------- storage ---------------- */
-const VERSION = 'v1.7'; // vises nederst i Innstillinger
+const VERSION = 'v1.8'; // vises nederst i Innstillinger
 const KEY = 'munin.v1';
 const defaultState = () => ({
   onboarded: false,
@@ -204,6 +204,7 @@ function muninMenu(prefix = '') {
   munin.say(prefix + pick(MENU.open), { menu: true, mood: 'curious', actions: [
     { label: '🐾 Gi meg én liten ting', onClick: () => oneSmallThing() },
     { label: '🧹 Rydd med meg i 5 minutter', onClick: () => openSession('tidy') },
+    { label: '🌬️ Pust sammen med meg', onClick: () => openSession('breathe') },
     { label: '☕ Jeg trenger en pause', onClick: () => openSession('pause') },
     { label: '🪫 Jeg orker ingenting i dag', onClick: cantToday },
     { label: '🌿 Fly med meg', onClick: startFly },
@@ -229,7 +230,7 @@ function cantToday() {
   const k = dayKey();
   if (state.energy[k] !== 'low') { const before = levelInfo(); state.energy[k] = 'low'; showAllOnLowDay = false; save(); render(); gainXP(before, true); }
   munin.say('Det er lov. I dag er det nok å være til. Jeg har satt dagen til skånsom modus og gjemt alt som kan vente. Vil du gjøre noe bitte lite sammen med meg, eller bare sitte her?', { mood: 'calm', actions: [
-    { label: 'Pust sammen med meg', primary: true, onClick: () => openGuide('breathe') },
+    { label: 'Pust sammen med meg', primary: true, onClick: () => openSession('breathe') },
     { label: 'Jeg trenger noen å snakke med', onClick: () => openGuide('help') },
     { label: 'Bare sitt her', onClick: () => munin.say('Da sitter jeg her. Så lenge du vil.', { mood: 'calm', duration: 8000 }) },
   ] });
@@ -450,8 +451,8 @@ function openSession(kind, task) {
   showGearIn(el);
   document.body.appendChild(el); document.body.classList.add('in-session');
   sess = { el, kind, task, start: Date.now(), step: 0, line: 0 };
-  $('.s-close', el).addEventListener('click', () => ({ together: () => finishTogether(false), tidy: () => finishTidy(), pause: closeSession })[kind]());
-  ({ together: startTogether, tidy: startTidy, pause: startPause })[kind]();
+  $('.s-close', el).addEventListener('click', () => ({ together: () => finishTogether(false), tidy: () => finishTidy(), pause: closeSession, breathe: closeSession })[kind]());
+  ({ together: startTogether, tidy: startTidy, pause: startPause, breathe: startBreathe })[kind]();
 }
 function sUI({ title, sub, say, prop, actions }) {
   const set = (sel, v) => { if (v !== undefined) $(sel, sess.el).textContent = v; };
@@ -517,6 +518,48 @@ function startPause() {
     { label: 'Ferdig', primary: true, onClick: endPause }, { label: 'Fem minutter til', onClick: startPause }] }));
 }
 function endPause() { closeSession(); munin.say('Velkommen tilbake. Ingen hast.', { mood: 'calm', duration: 5000 }); }
+
+// Pusteøvelse: 4 inn, 4 hold, 6 ut, 2 hvil – seks runder (ca. 1½ minutt).
+const BREATH = [['Pust inn…', 4, 'grow'], ['Hold', 4, 'hold'], ['Pust ut…', 6, 'shrink'], ['Hvil', 2, 'rest']];
+const BREATH_ROUNDS = 6;
+function startBreathe() {
+  const el = sess.el;
+  if (!$('.breath-circle', el)) $('.s-stage', el).insertAdjacentHTML('afterend', '<div class="breather"><div class="breath-circle"><span></span></div></div>');
+  const c = $('.breath-circle', el), label = $('span', c), bird = $('.s-bird', el);
+  sUI({ title: 'Pust med Munin', prop: '',
+    sub: 'Rolig pust med lang utpust kan roe kroppen når du er stresset, urolig eller har tankekjør.',
+    say: 'Sitt godt. Følg sirkelen – jeg puster sammen med deg.',
+    actions: [{ label: 'Stopp – det holder', onClick: closeSession }] });
+  const total = BREATH_ROUNDS * BREATH.reduce((n, b) => n + b[1], 0);
+  let i = 0, round = 0, spent = 0;
+  const me = sess;
+  const step = () => {
+    if (sess !== me) return;
+    if (round >= BREATH_ROUNDS) { finishBreathe(); return; }
+    const [text, secs, cls] = BREATH[i];
+    label.textContent = text;
+    c.className = 'breath-circle ' + cls; c.style.setProperty('--dur', secs + 's');
+    bird.className = 's-bird ' + cls; bird.style.setProperty('--dur', secs + 's');
+    $('.s-timer', el).textContent = `Runde ${round + 1} av ${BREATH_ROUNDS}`;
+    $('.s-progress div', el).style.width = (spent / total) * 100 + '%';
+    spent += secs; i = (i + 1) % BREATH.length; if (i === 0) round++;
+    sess.timer = setTimeout(step, secs * 1000);
+  };
+  label.textContent = 'Klar?'; c.className = 'breath-circle'; $('.s-timer', el).textContent = '';
+  sess.timer = setTimeout(step, 2500);
+}
+function finishBreathe() {
+  const el = sess.el, before = levelInfo(), k = dayKey();
+  state.breaths[k] = (state.breaths[k] || 0) + 1; save();
+  $('.s-progress div', el).style.width = '100%'; $('.s-timer', el).textContent = '';
+  $('.breath-circle', el).className = 'breath-circle'; $('.breath-circle span', el).textContent = '💙';
+  $('.s-bird', el).className = 's-bird';
+  if (state.breaths[k] <= 3) gainXP(before, true);
+  sUI({ say: 'Godt jobbet. Kjenn etter – ofte sitter skuldrene litt lavere nå.', actions: [
+    { label: 'Ferdig', primary: true, onClick: () => { closeSession(); render(); gainXP(levelInfo()) ; munin.say('Fint at du tok deg tid til det.', { mood: 'calm', duration: 5000 }); } },
+    { label: 'En runde til', onClick: startBreathe },
+  ] });
+}
 
 function startTidy() {
   showTidyStep();
@@ -607,6 +650,8 @@ function renderToday(main) {
       ${energy === 'low' && showAllOnLowDay ? `<p class="muted small"><button class="link" id="showLess">Tilbake til skånsom modus</button></p>` : ''}
     </section>
 
+    ${breathCard()}
+
     <section>
       <div class="section-head">
         <h2>I dag</h2>
@@ -635,6 +680,7 @@ function renderToday(main) {
   main.querySelectorAll('[data-skip]').forEach(b => b.addEventListener('click', () => skip(b.dataset.skip)));
   main.querySelectorAll('[data-together]').forEach(b => b.addEventListener('click', () => openSession('together', state.tasks.find(t => t.id === b.dataset.together))));
   $('#tidyBtn', main).addEventListener('click', () => openSession('tidy'));
+  main.querySelectorAll('[data-breathe]').forEach(b => b.addEventListener('click', () => openSession('breathe')));
 }
 function taskRow(t, showTiny) {
   const done = isDone(t.id), skipped = isSkipped(t.id);
@@ -849,7 +895,7 @@ function renderMe(main) {
         <li>✅ Fullført oppgave: <b>${XP.task} XP</b></li>
         <li>🌅 Første oppgave i dag: <b>+${XP.firstOfDay} XP</b> bonus</li>
         <li>🔋 Energisjekk: <b>${XP.checkIn} XP</b></li>
-        <li>🌬️ Pusteøvelse i guiden: <b>${XP.breathe} XP</b> (opptil 3 om dagen)</li>
+        <li>🌬️ Pusteøvelse: <b>${XP.breathe} XP</b> (opptil 3 om dagen)</li>
         <li>▶ «Gjør det sammen» med Munin: <b>+${XP.together} XP</b> – også når du ikke blir ferdig</li>
         <li>🧹 «Rydd med Munin»: <b>${XP.tidy} XP</b></li>
         <li>🪫 På dager med lite energi teller <b>alt dobbelt</b> – fordi det er tyngre da.</li>
@@ -922,10 +968,19 @@ function nestCard() {
   </section>`;
 }
 
+function breathCard() {
+  return `<button class="card breath-card" data-breathe>
+    <span class="bc-ring"><span></span></span>
+    <span><b>Pust med Munin</b> <small class="muted">· 1½ minutt</small><br>
+    <small class="muted">Kan roe kroppen når du er stresset, urolig, har tankekjør eller ikke får sove.</small></span>
+  </button>`;
+}
+
 /* ---------------- Guide ---------------- */
 function renderGuide(main) {
   main.innerHTML = `
     <header class="page-head"><h1>Guide</h1><p class="muted">Små verktøy for tunge dager. Åpne det du trenger.</p></header>
+    ${breathCard()}
     <a class="card help-banner" href="#" data-open="help">🤝 <span><b>Trenger du noen å snakke med nå?</b><br>Gratis hjelpetelefoner, åpne døgnet rundt</span></a>
     <div class="accordion">${GUIDE.map(g => `
       <details id="g-${g.id}"><summary><span class="ico">${g.icon}</span>${g.title}</summary><div class="g-body">${g.body}</div></details>`).join('')}
@@ -933,35 +988,8 @@ function renderGuide(main) {
   $('[data-open]', main).addEventListener('click', (e) => {
     e.preventDefault(); const d = $('#g-help'); d.open = true; d.scrollIntoView({ behavior: 'smooth' });
   });
-  setupBreather();
+  main.querySelectorAll('[data-breathe]').forEach(b => b.addEventListener('click', () => openSession('breathe')));
 }
-let breathTimer = null;
-function setupBreather() {
-  const c = $('#breathCircle'); if (!c) return;
-  const txt = $('#breathText');
-  const steps = [['Pust inn…', 4, 'grow'], ['Hold', 4, 'hold'], ['Pust ut…', 6, 'shrink'], ['Hvil', 2, 'rest']];
-  let running = false;
-  c.addEventListener('click', () => {
-    running = !running; clearTimeout(breathTimer);
-    if (!running) { txt.textContent = 'Trykk for å starte'; c.className = 'breath-circle'; return; }
-    let i = 0, rounds = 0;
-    const next = () => {
-      const [label, secs, cls] = steps[i];
-      txt.textContent = label; c.className = 'breath-circle ' + cls; c.style.setProperty('--dur', secs + 's');
-      i = (i + 1) % steps.length; if (i === 0) rounds++;
-      if (rounds >= 6) {
-        running = false; txt.textContent = 'Godt jobbet 💙'; c.className = 'breath-circle';
-        const before = levelInfo(), k = dayKey();
-        state.breaths[k] = (state.breaths[k] || 0) + 1; save();
-        if (state.breaths[k] <= 3) gainXP(before);
-        return;
-      }
-      breathTimer = setTimeout(next, secs * 1000);
-    };
-    next();
-  });
-}
-
 /* ---------------- Settings ---------------- */
 async function renderSettings(main) {
   const s = state.settings;

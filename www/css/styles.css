@@ -483,3 +483,16 @@ body.in-intro .munin > * { pointer-events: none; }
 .i-grow i { display: block; width: 22px; border-radius: 7px 7px 0 0; background: linear-gradient(var(--accent-2), var(--good)); transform-origin: bottom; animation: igrow .7s both ease-out; }
 @keyframes igrow { from { transform: scaleY(0); } }
 .i-hugin { width: 84px; height: 92px; filter: sepia(.55) brightness(1.2); animation: flyin .8s ease-out both; }
+
+/* ---------- pusteøvelse ---------- */
+.breath-card { display: flex; gap: 16px; align-items: center; width: 100%; text-align: left; cursor: pointer; border: 2px solid var(--accent-soft); line-height: 1.35; }
+.bc-ring { flex: 0 0 52px; width: 52px; height: 52px; border-radius: 50%; background: var(--accent-soft); display: grid; place-items: center; }
+.bc-ring span { width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, var(--accent-2), var(--accent)); animation: bcpulse 7s ease-in-out infinite; }
+@keyframes bcpulse { 0%, 100% { transform: scale(.75); } 45% { transform: scale(1.55); } }
+.session.breathe .s-stage { width: 96px; height: 105px; }
+.session.breathe .s-bird { transition: transform var(--dur, 4s) ease-in-out; transform-origin: 50% 90%; }
+.session.breathe .s-bird.grow, .session.breathe .s-bird.hold { transform: scale(1.1); }
+.session.breathe .s-bird .raven { animation: none; }
+.session.breathe .breather { min-height: 200px; padding: 30px 0 14px; }
+.session.breathe .s-timer { font-size: 1rem; font-weight: 600; color: var(--muted); min-height: 1.3em; }
+.session.breathe .s-title { margin-top: 0; }

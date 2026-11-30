@@ -175,8 +175,9 @@ export const GUIDE = [
   },
   {
     id: 'breathe', icon: '🌬️', title: 'Pusteøvelse',
-    body: `<p>Rolig pust forteller nervesystemet at du er trygg. Følg sirkelen: pust inn når den vokser, hold, og pust ut når den krymper.</p>
-<div class="breather"><div class="breath-circle" id="breathCircle"><span id="breathText">Trykk for å starte</span></div></div>`,
+    body: `<p>Rolig pust med lang utpust forteller kroppen at den kan senke skuldrene. Det kan hjelpe når du er <b>stresset eller urolig</b>, når <b>tankene kverner</b>, når du <b>ikke får sove</b>, eller rett før en oppgave som føles tung.</p>
+<p>Du følger en sirkel: pust inn mens den vokser, hold, og pust ut mens den krymper. Seks runder tar omtrent halvannet minutt. Det er ikke farlig å gjøre det «feil» – bare stopp hvis du blir svimmel.</p>
+<p><button class="primary" data-breathe>🌬️ Start pusteøvelsen</button></p>`,
   },
   {
     id: 'ground', icon: '🌿', title: 'Jording: 5-4-3-2-1',

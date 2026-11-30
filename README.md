@@ -10,6 +10,7 @@ Munin er en liten ravn – en snillere fetter av Clippy fra gamle Office – som
 - **I dag** med energisjekk. På dager med lite energi vises bare det viktigste, i *minste versjon* («bare vask ansiktet»).
 - **XP og nivåer**: karakteren din går opp i nivå (fra «Ravneunge» til «Odins venn»), og Munin får nytt utstyr. Tunge dager gir dobbel XP, og du mister aldri noe for å hvile.
 - **Gjør det sammen**: Munin starter en to-minutters nedtelling og gjør oppgaven sammen med deg. Du får XP for å prøve, også når du ikke blir ferdig.
+- **Pust med Munin**: pusteøvelse i fullskjerm (1½ minutt) med forklaring på hva den kan hjelpe med. Ligger øverst på «I dag» og i «Guide», og i Munins meny.
 - **Rydd med Munin**: guidet fem-minutters runde (søppel, oppvask, klær, ting med plass, ting uten plass) – og så stopper vi.
 - **Munins meny**: trykk på ham for «Gi meg én liten ting», pause, «Jeg orker ingenting i dag», småprat eller en klapp. Han kan dras dit du vil, sover om natta, og Hugin stikker innom en sjelden gang.
 - **Fly med meg**: du holder en grein med pekeren eller fingeren, og Munin flyr etter. Hold den stille, så lander han.
