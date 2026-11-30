@@ -328,7 +328,9 @@ export const TREASURES = [
 // Hver scene vises i `secs` sekunder. `art` velger illustrasjonen (se introArt i app.js).
 export const INTRO = [
   { art: 'hello', secs: 6, title: 'Hei! Jeg er Munin.',
-    text: 'Jeg er en ravn, og jeg husker ting for deg. La meg vise deg rundt – det tar omtrent ett minutt.' },
+    text: 'Jeg er en ravn, og jeg husker ting for deg. La meg vise deg rundt – det tar litt over ett minutt.' },
+  { art: 'odin', secs: 8, title: 'Hugin og Munin',
+    text: 'I norrøn mytologi har Odin to ravner. Hver dag flyr de ut over verden og kommer hjem og forteller hva de har sett. Hugin betyr «tanke». Munin betyr «minne» – og det er meg.' },
   { art: 'why', secs: 8, title: 'Hva er dette for?',
     text: 'Når man er deprimert, kan dusj, tannpuss og oppvask føles som fjell. Denne appen er laget for akkurat det: å gjøre hverdagen overkommelig igjen, ett lite steg om gangen.' },
   { art: 'today', secs: 7, title: 'Én dag om gangen',

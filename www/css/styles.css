@@ -482,3 +482,4 @@ body.in-intro .munin > * { pointer-events: none; }
 .i-grow { display: flex; align-items: flex-end; gap: 8px; height: 110px; }
 .i-grow i { display: block; width: 22px; border-radius: 7px 7px 0 0; background: linear-gradient(var(--accent-2), var(--good)); transform-origin: bottom; animation: igrow .7s both ease-out; }
 @keyframes igrow { from { transform: scaleY(0); } }
+.i-hugin { width: 84px; height: 92px; filter: sepia(.55) brightness(1.2); animation: flyin .8s ease-out both; }

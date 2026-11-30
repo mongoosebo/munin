@@ -4,7 +4,7 @@ import { Munin, RAVEN_SVG } from './munin.js';
 import * as notify from './notify.js';
 
 /* ---------------- storage ---------------- */
-const VERSION = 'v1.6'; // vises nederst i Innstillinger
+const VERSION = 'v1.7'; // vises nederst i Innstillinger
 const KEY = 'munin.v1';
 const defaultState = () => ({
   onboarded: false,
@@ -258,6 +258,8 @@ function introArt(kind) {
   const pill = (t, cls = '') => `<span class="i-pill ${cls}">${t}</span>`;
   return ({
     hello: `<div class="i-wave">👋</div>`,
+    odin: `<div class="i-ravens"><div class="i-hugin">${RAVEN_SVG}</div></div>
+      <div class="i-row">${pill('Hugin · «tanke»')}${pill('Munin · «minne»', 'hl')}</div>`,
     why: `<div class="i-row">${pill('🪥 Kroppspleie')}${pill('🏠 Et ryddig hjem')}${pill('🌱 Deg selv')}</div>
       <div class="i-note">Små steg · ingen skyld · i ditt tempo</div>`,
     xpHow: `<div class="i-col">${pill(`✅ Fullført oppgave <b>+${XP.task} XP</b>`)}${pill(`🔋 Energisjekk <b>+${XP.checkIn} XP</b>`)}${pill(`▶ Gjør det sammen <b>+${XP.together} XP</b>`)}${pill(`🪫 Tung dag <b>alt ×${XP.lowDayMultiplier}</b>`, 'hl')}</div>`,
@@ -985,7 +987,7 @@ async function renderSettings(main) {
     </section>
     <section class="card form">
       <h2>Introduksjon</h2>
-      <p class="muted small">Munin viser deg rundt på omtrent ett minutt.</p>
+      <p class="muted small">Munin viser deg rundt på litt over ett minutt.</p>
       <button class="ghost" id="sIntro">▶ Se introduksjonen igjen</button>
     </section>
     <section class="card form">
