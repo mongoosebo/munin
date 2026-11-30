@@ -477,3 +477,8 @@ body.in-intro .munin > * { pointer-events: none; }
 @keyframes icheck { 0%, 30% { transform: scale(.6); opacity: .3; } 45%, 100% { transform: scale(1); opacity: 1; } }
 @keyframes ixp { to { width: 72%; } }
 @keyframes ipop { from { opacity: 0; transform: scale(.3) translateY(10px); } }
+.i-col .i-pill { display: flex; justify-content: space-between; gap: 12px; }
+.i-col .i-pill b { color: var(--accent); white-space: nowrap; }
+.i-grow { display: flex; align-items: flex-end; gap: 8px; height: 110px; }
+.i-grow i { display: block; width: 22px; border-radius: 7px 7px 0 0; background: linear-gradient(var(--accent-2), var(--good)); transform-origin: bottom; animation: igrow .7s both ease-out; }
+@keyframes igrow { from { transform: scaleY(0); } }

@@ -4,7 +4,7 @@ import { Munin, RAVEN_SVG } from './munin.js';
 import * as notify from './notify.js';
 
 /* ---------------- storage ---------------- */
-const VERSION = 'v1.5'; // vises nederst i Innstillinger
+const VERSION = 'v1.6'; // vises nederst i Innstillinger
 const KEY = 'munin.v1';
 const defaultState = () => ({
   onboarded: false,
@@ -258,6 +258,11 @@ function introArt(kind) {
   const pill = (t, cls = '') => `<span class="i-pill ${cls}">${t}</span>`;
   return ({
     hello: `<div class="i-wave">👋</div>`,
+    why: `<div class="i-row">${pill('🪥 Kroppspleie')}${pill('🏠 Et ryddig hjem')}${pill('🌱 Deg selv')}</div>
+      <div class="i-note">Små steg · ingen skyld · i ditt tempo</div>`,
+    xpHow: `<div class="i-col">${pill(`✅ Fullført oppgave <b>+${XP.task} XP</b>`)}${pill(`🔋 Energisjekk <b>+${XP.checkIn} XP</b>`)}${pill(`▶ Gjør det sammen <b>+${XP.together} XP</b>`)}${pill(`🪫 Tung dag <b>alt ×${XP.lowDayMultiplier}</b>`, 'hl')}</div>`,
+    grow: `<div class="i-grow">${[18, 30, 26, 44, 40, 62, 80].map((h, n) => `<i style="height:${h}%;animation-delay:${n * .18}s"></i>`).join('')}</div>
+      <div class="i-note">Uke for uke – i sløyfer, men oppover</div>`,
     today: `<div class="i-row">${pill('🪫 Lav', 'hl')}${pill('🙂 Grei')}${pill('⚡ God')}</div>
       <div class="i-task"><span class="i-check">✓</span><span>🪥 Puss tennene<small>🐾 Minste versjon: 30 sekunder teller</small></span></div>`,
     skip: `<div class="i-task"><span class="i-check off"></span><span>🚿 Dusj</span>${pill('Ikke i dag', 'hl')}</div>
@@ -980,7 +985,7 @@ async function renderSettings(main) {
     </section>
     <section class="card form">
       <h2>Introduksjon</h2>
-      <p class="muted small">Munin viser deg rundt på under ett minutt.</p>
+      <p class="muted small">Munin viser deg rundt på omtrent ett minutt.</p>
       <button class="ghost" id="sIntro">▶ Se introduksjonen igjen</button>
     </section>
     <section class="card form">
