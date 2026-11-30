@@ -4,6 +4,7 @@ import { Munin, RAVEN_SVG } from './munin.js';
 import * as notify from './notify.js';
 
 /* ---------------- storage ---------------- */
+const VERSION = 'v1.4'; // vises nederst i Innstillinger
 const KEY = 'munin.v1';
 const defaultState = () => ({
   onboarded: false,
@@ -907,7 +908,7 @@ async function renderSettings(main) {
         <button class="ghost danger" id="reset">Start på nytt</button>
       </div>
     </section>
-    <p class="muted small center">Munin v1.0 · ${notify.platform} · Laget med omtanke.</p>`;
+    <p class="muted small center">Munin ${VERSION} · ${notify.platform} · Laget med omtanke.</p>`;
   const upd = (k, v) => { state.settings[k] = v; save(); };
   $('#sName').addEventListener('change', e => upd('name', e.target.value.trim()));
   $('#sMunin').addEventListener('change', e => { upd('munin', e.target.checked); munin.setEnabled(e.target.checked); });
@@ -1107,5 +1108,12 @@ if (state.onboarded) {
 }
 
 if ('serviceWorker' in navigator && notify.platform === 'web' && location.protocol.startsWith('http')) {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+  // Når en ny versjon tar over, lastes siden på nytt én gang (men ikke midt i en økt eller flytur).
+  const hadWorker = !!navigator.serviceWorker.controller;
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadWorker || reloaded || sess || fly) return;
+    reloaded = true; location.reload();
+  });
+  navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => {});
 }
