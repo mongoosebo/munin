@@ -277,3 +277,42 @@ summary .ico { font-size: 1.4rem; }
 }
 .munin-bird { transition: transform .35s ease; }
 .munin.peek .munin-bird { transform: translateX(58%) rotate(-8deg); }
+
+/* ---------- XP og karakter ---------- */
+.xp-card { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; border: 0; cursor: pointer; }
+.avatar { font-size: 1.9rem; width: 52px; height: 52px; flex: 0 0 52px; display: grid; place-items: center; border-radius: 50%; background: var(--accent-soft); border: 0; padding: 0; }
+.avatar.big { font-size: 3.2rem; width: 92px; height: 92px; flex-basis: 92px; box-shadow: 0 0 0 4px var(--surface), 0 0 0 6px var(--accent-2); }
+.xp-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.xp-top { display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; }
+.xp-top .muted { margin-left: auto; }
+.xp-bar { display: block; height: 10px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+.xp-bar.big { height: 14px; margin: 8px 0 6px; }
+.xp-bar > span { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #f2b929, #e88b4a); transition: width .6s; }
+.char-card { display: flex; flex-wrap: wrap; align-items: center; gap: 20px; }
+.char-info { flex: 1; min-width: 200px; }
+.char-info h2 { font-size: 1.4rem; margin: 0; }
+.char-title { color: var(--accent); }
+.avatar-picker { width: 100%; display: flex; flex-wrap: wrap; gap: 6px; }
+.avatar-picker button { font-size: 1.6rem; padding: .2em .35em; background: var(--surface-2); border-color: transparent; }
+.avatar-picker button.sel { border-color: var(--accent); background: var(--accent-soft); }
+.gear-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
+.gear { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 8px; border-radius: 16px; box-shadow: var(--shadow); border: 2px solid transparent; font-size: .88rem; }
+.gear .gi { font-size: 1.8rem; }
+.gear.on { border-color: var(--good); background: var(--good-soft); }
+.gear.on::after { content: 'På Munin'; font-size: .72rem; color: var(--good); font-weight: 700; }
+.gear.locked { opacity: .5; cursor: default; box-shadow: none; background: var(--surface-2); }
+.how ul { margin: 0; padding-left: 0; list-style: none; }
+.how li { margin: .45em 0; }
+
+.xp-float {
+  position: fixed; left: 50%; top: 40%; z-index: 50; pointer-events: none; transform: translateX(-50%);
+  font-weight: 800; font-size: 1.6rem; color: #e88b4a; text-shadow: 0 2px 0 var(--surface), 0 4px 14px rgba(0,0,0,.2);
+  animation: xpfloat 1.6s ease-out forwards;
+}
+@keyframes xpfloat { 0% { opacity: 0; transform: translate(-50%, 20px) scale(.7); } 20% { opacity: 1; transform: translate(-50%, 0) scale(1.1); } 100% { opacity: 0; transform: translate(-50%, -80px) scale(1); } }
+.confetti { position: fixed; inset: 0; pointer-events: none; z-index: 60; overflow: hidden; }
+.confetti i { position: absolute; top: -12px; width: 9px; height: 14px; border-radius: 2px; animation: fall linear forwards; }
+@keyframes fall { to { top: 105vh; transform: rotate(720deg) translateX(40px); } }
+
+/* fem faner på mobil: litt mindre tekst */
+@media (max-width: 420px) { nav.tabs button { font-size: .7rem; } }

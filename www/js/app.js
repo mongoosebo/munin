@@ -1,4 +1,4 @@
-import { CATEGORIES, TEMPLATES, MUNIN, AFFIRMATIONS, GUIDE } from './content.js';
+import { CATEGORIES, TEMPLATES, MUNIN, AFFIRMATIONS, GUIDE, XP, LEVEL_TITLES, AVATARS, UNLOCKS, LEVEL_UP } from './content.js';
 import { Munin } from './munin.js';
 import * as notify from './notify.js';
 
@@ -11,13 +11,15 @@ const defaultState = () => ({
   skipped: {},   // { 'YYYY-MM-DD': [taskId] }
   energy: {},    // { 'YYYY-MM-DD': 'low' | 'okay' | 'good' }
   reminded: {},  // { 'YYYY-MM-DD': { taskId: count } }
+  breaths: {},   // { 'YYYY-MM-DD': antall fullførte pusteøvelser }
+  character: { avatar: '🦊', gear: [], seenLevel: 1 },
   settings: { name: '', munin: true, nudges: true, followUp: true, followUpMins: 60 },
 });
 let state = load();
 function load() {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return { ...defaultState(), ...JSON.parse(raw), settings: { ...defaultState().settings, ...JSON.parse(raw).settings } };
+    if (raw) { const d = JSON.parse(raw); return { ...defaultState(), ...d, settings: { ...defaultState().settings, ...d.settings }, character: { ...defaultState().character, ...d.character } }; }
   } catch { /* fall through */ }
   return defaultState();
 }
@@ -76,6 +78,91 @@ function daysShowedUp() {
   return Object.values(state.done).filter(a => a.length).length;
 }
 
+/* ---------------- XP og nivåer ---------------- */
+// XP regnes ut fra det du har gjort, så den blir alltid riktig (og kan ikke «forsvinne»).
+function xpForDay(k) {
+  const tasks = (state.done[k] || []).length;
+  let xp = tasks * XP.task + (tasks ? XP.firstOfDay : 0)
+    + (state.energy[k] ? XP.checkIn : 0)
+    + Math.min(3, state.breaths[k] || 0) * XP.breathe;
+  if (state.energy[k] === 'low') xp *= XP.lowDayMultiplier;
+  return xp;
+}
+function totalXP() {
+  const days = new Set([...Object.keys(state.done), ...Object.keys(state.energy), ...Object.keys(state.breaths)]);
+  let xp = 0; for (const k of days) xp += xpForDay(k); return xp;
+}
+// XP som trengs fra nivå n til n+1: 50, 75, 100, 125 …
+const xpToNext = (n) => 50 + 25 * (n - 1);
+function levelInfo(xp = totalXP()) {
+  let level = 1, rest = xp;
+  while (rest >= xpToNext(level)) { rest -= xpToNext(level); level++; }
+  return { xp, level, into: rest, need: xpToNext(level), title: levelTitle(level) };
+}
+function levelTitle(n) {
+  return n <= LEVEL_TITLES.length ? LEVEL_TITLES[n - 1] : `${LEVEL_TITLES[LEVEL_TITLES.length - 1]} ${'★'.repeat(Math.min(5, n - LEVEL_TITLES.length))}`;
+}
+function applyGear() {
+  const lvl = levelInfo().level;
+  munin.setGear(state.character.gear.filter(id => (UNLOCKS.find(u => u.id === id)?.level || 99) <= lvl));
+}
+// Viser «+10 XP» som flyr opp, og feirer hvis du gikk opp i nivå.
+function gainXP(before) {
+  const after = levelInfo();
+  const gained = after.xp - before.xp;
+  if (gained > 0) floatXP(gained);
+  if (after.level > (state.character.seenLevel || 1)) {
+    state.character.seenLevel = after.level; save();
+    const unlocked = UNLOCKS.filter(u => u.level > before.level && u.level <= after.level);
+    setTimeout(() => {
+      confetti();
+      munin.say(pick(LEVEL_UP).replace('{title}', after.title).replace('{level}', after.level)
+        + (unlocked.length ? `\nNytt utstyr til meg: ${unlocked.map(u => u.icon + ' ' + u.name).join(', ')}!` : ''), {
+        mood: 'party',
+        actions: unlocked.length
+          ? [{ label: 'Prøv det på meg!', primary: true, onClick: () => { equip(unlocked[unlocked.length - 1].id); go('me'); } }, { label: 'Senere' }]
+          : [{ label: 'Hurra!', primary: true }],
+      });
+    }, 900);
+    return true;
+  }
+  return false;
+}
+function floatXP(n) {
+  const el = Object.assign(document.createElement('div'), { className: 'xp-float', textContent: `+${n} XP` });
+  if (state.energy[dayKey()] === 'low') el.textContent += ' (×2)';
+  document.body.appendChild(el); setTimeout(() => el.remove(), 1600);
+}
+function confetti() {
+  const box = Object.assign(document.createElement('div'), { className: 'confetti' });
+  const colors = ['#5b66b0', '#8a93d6', '#4f9a76', '#f2b929', '#e05a8a', '#d9534f'];
+  for (let i = 0; i < 60; i++) {
+    const p = document.createElement('i');
+    p.style.left = Math.random() * 100 + 'vw'; p.style.background = pick(colors);
+    p.style.animationDelay = Math.random() * .6 + 's'; p.style.animationDuration = 1.8 + Math.random() * 1.4 + 's';
+    p.style.transform = `rotate(${Math.random() * 360}deg)`;
+    box.appendChild(p);
+  }
+  document.body.appendChild(box); setTimeout(() => box.remove(), 4000);
+}
+function equip(id) {
+  const u = UNLOCKS.find(x => x.id === id); if (!u) return;
+  const g = state.character.gear;
+  if (g.includes(id)) state.character.gear = g.filter(x => x !== id);
+  else state.character.gear = [...g.filter(x => UNLOCKS.find(y => y.id === x)?.slot !== u.slot), id];
+  save(); applyGear();
+}
+function xpCard() {
+  const L = levelInfo();
+  return `<button class="card xp-card" data-go="me">
+    <span class="avatar">${esc(state.character.avatar)}</span>
+    <span class="xp-info">
+      <span class="xp-top"><b>Nivå ${L.level}</b> · ${esc(L.title)}<span class="muted small">${L.into} / ${L.need} XP</span></span>
+      <span class="xp-bar"><span style="width:${(L.into / L.need) * 100}%"></span></span>
+    </span>
+  </button>`;
+}
+
 /* ---------------- Munin ---------------- */
 const munin = new Munin($('#munin'));
 munin.setEnabled(state.settings.munin);
@@ -114,7 +201,7 @@ function go(v) {
 function render() {
   const main = $('#main');
   if (!state.onboarded) { renderOnboarding(main); return; }
-  ({ today: renderToday, plan: renderPlan, guide: renderGuide, settings: renderSettings })[view](main);
+  ({ today: renderToday, plan: renderPlan, me: renderMe, guide: renderGuide, settings: renderSettings })[view](main);
 }
 
 /* ---------------- Today ---------------- */
@@ -139,6 +226,8 @@ function renderToday(main) {
       <p class="muted">${esc(dateStr)}</p>
       <h1>${hello}</h1>
     </header>
+
+    ${xpCard()}
 
     <section class="card affirm"><span class="quote-mark">“</span><p>${esc(AFFIRMATIONS[(new Date().getDate()) % AFFIRMATIONS.length])}</p></section>
 
@@ -191,17 +280,22 @@ function taskRow(t, showTiny) {
   </li>`;
 }
 function setEnergy(v) {
+  const before = levelInfo();
   state.energy[dayKey()] = v; showAllOnLowDay = false; save(); render();
-  munin.say(pick(v === 'low' ? MUNIN.lowEnergy : v === 'good' ? MUNIN.goodEnergy : MUNIN.okayEnergy), { mood: v === 'low' ? 'calm' : 'happy' });
+  if (gainXP(before)) return;
+  munin.say(pick(v === 'low' ? MUNIN.lowEnergy : v === 'good' ? MUNIN.goodEnergy : MUNIN.okayEnergy)
+    + (v === 'low' ? ' Og i dag teller alt dobbelt XP.' : ''), { mood: v === 'low' ? 'calm' : 'happy' });
 }
 function complete(id) {
   const k = dayKey();
+  const before = levelInfo();
   if (!isDone(id)) list(state.done, k).push(id);
   state.skipped[k] = (state.skipped[k] || []).filter(x => x !== id);
   save(); render();
   const energy = state.energy[k];
   const visible = todaysTasks().filter(t => energy !== 'low' || showAllOnLowDay || t.essential);
   const allDone = visible.length && visible.every(t => isDone(t.id) || isSkipped(t.id));
+  if (gainXP(before)) return;
   munin.say(pick(allDone ? MUNIN.allDone : MUNIN.done), { mood: allDone ? 'party' : 'happy', duration: 6000 });
 }
 function undo(id) {
@@ -324,6 +418,67 @@ function confirmInline(btn) {
   return false;
 }
 
+/* ---------------- Meg (karakteren) ---------------- */
+function renderMe(main) {
+  const L = levelInfo();
+  const c = state.character;
+  const name = state.settings.name || 'Deg';
+  const totalTasks = Object.values(state.done).reduce((n, a) => n + a.length, 0);
+  const lowDays = Object.entries(state.energy).filter(([k, v]) => v === 'low' && (state.done[k] || []).length).length;
+  const nextUnlock = UNLOCKS.find(u => u.level > L.level);
+  main.innerHTML = `
+    <header class="page-head"><h1>Meg</h1><p class="muted">Karakteren din vokser med hvert lille steg. Du kan aldri gå ned i nivå for å ta en pause.</p></header>
+
+    <section class="card char-card">
+      <button class="avatar big" id="avatarBtn" title="Bytt avatar">${esc(c.avatar)}</button>
+      <div class="char-info">
+        <h2>${esc(name)}</h2>
+        <div class="char-title">Nivå ${L.level} · <b>${esc(L.title)}</b></div>
+        <div class="xp-bar big"><span style="width:${(L.into / L.need) * 100}%"></span></div>
+        <div class="muted small">${L.into} / ${L.need} XP til nivå ${L.level + 1} · ${L.xp} XP totalt</div>
+      </div>
+      <div class="avatar-picker" id="avatarPicker" hidden>
+        ${AVATARS.map(a => `<button data-avatar="${a}" class="${a === c.avatar ? 'sel' : ''}">${a}</button>`).join('')}
+      </div>
+    </section>
+
+    <section class="card stats">
+      <div><b>${daysShowedUp()}</b><span>dager du var med</span></div>
+      <div><b>${totalTasks}</b><span>ting gjort</span></div>
+      <div><b>${lowDays}</b><span>tunge dager du likevel gjorde noe</span></div>
+    </section>
+
+    <section>
+      <div class="section-head"><h2>🎒 Utstyr til Munin</h2></div>
+      <p class="muted small">Trykk for å ta på eller av. ${nextUnlock ? `Neste: ${nextUnlock.icon} ${esc(nextUnlock.name)} på nivå ${nextUnlock.level}.` : 'Du har låst opp alt! 👑'}</p>
+      <div class="gear-grid">
+        ${UNLOCKS.map(u => {
+          const open = u.level <= L.level, on = c.gear.includes(u.id);
+          return `<button class="gear ${open ? '' : 'locked'} ${on ? 'on' : ''}" ${open ? `data-gear="${u.id}"` : 'disabled'}>
+            <span class="gi">${open ? u.icon : '🔒'}</span><span>${open ? esc(u.name) : 'Nivå ' + u.level}</span></button>`;
+        }).join('')}
+      </div>
+    </section>
+
+    <section class="card how">
+      <h2>Slik får du XP</h2>
+      <ul>
+        <li>✅ Fullført oppgave: <b>${XP.task} XP</b></li>
+        <li>🌅 Første oppgave i dag: <b>+${XP.firstOfDay} XP</b> bonus</li>
+        <li>🔋 Energisjekk: <b>${XP.checkIn} XP</b></li>
+        <li>🌬️ Pusteøvelse i guiden: <b>${XP.breathe} XP</b> (opptil 3 om dagen)</li>
+        <li>🪫 På dager med lite energi teller <b>alt dobbelt</b> – fordi det er tyngre da.</li>
+        <li>↷ «Ikke i dag» koster ingenting. Du mister aldri XP for å hvile.</li>
+      </ul>
+    </section>`;
+  $('#avatarBtn', main).addEventListener('click', () => { const p = $('#avatarPicker', main); p.hidden = !p.hidden; });
+  main.querySelectorAll('[data-avatar]').forEach(b => b.addEventListener('click', () => { state.character.avatar = b.dataset.avatar; save(); render(); }));
+  main.querySelectorAll('[data-gear]').forEach(b => b.addEventListener('click', () => {
+    equip(b.dataset.gear); render();
+    if (state.character.gear.includes(b.dataset.gear)) munin.say(pick(['Hvordan ser jeg ut? Kra! 😎', 'Åh, den kler meg!', 'Jeg føler meg veldig elegant nå.']), { mood: 'happy', duration: 4000 });
+  }));
+}
+
 /* ---------------- Guide ---------------- */
 function renderGuide(main) {
   main.innerHTML = `
@@ -351,7 +506,13 @@ function setupBreather() {
       const [label, secs, cls] = steps[i];
       txt.textContent = label; c.className = 'breath-circle ' + cls; c.style.setProperty('--dur', secs + 's');
       i = (i + 1) % steps.length; if (i === 0) rounds++;
-      if (rounds >= 6) { running = false; txt.textContent = 'Godt jobbet 💙'; c.className = 'breath-circle'; return; }
+      if (rounds >= 6) {
+        running = false; txt.textContent = 'Godt jobbet 💙'; c.className = 'breath-circle';
+        const before = levelInfo(), k = dayKey();
+        state.breaths[k] = (state.breaths[k] || 0) + 1; save();
+        if (state.breaths[k] <= 3) gainXP(before);
+        return;
+      }
       breathTimer = setTimeout(next, secs * 1000);
     };
     next();
@@ -413,7 +574,7 @@ async function renderSettings(main) {
     try {
       const data = JSON.parse(await e.target.files[0].text());
       if (!Array.isArray(data.tasks)) throw new Error('bad file');
-      state = { ...defaultState(), ...data, settings: { ...defaultState().settings, ...data.settings } };
+      state = { ...defaultState(), ...data, settings: { ...defaultState().settings, ...data.settings }, character: { ...defaultState().character, ...data.character } };
       save(); munin.setEnabled(state.settings.munin); render();
       munin.say('Sånn! Alle oppgavene dine er tilbake.', { duration: 5000 });
     } catch { munin.say('Hmm, den fila ser ikke ut som en Munin-sikkerhetskopi.', { mood: 'curious', duration: 6000 }); }
@@ -533,6 +694,9 @@ try {
 // Desktop: tray menu can switch views.
 window.muninDesktop?.onNavigate?.((v) => go(v));
 
+// Eksisterende brukere skal ikke få «nivå opp» for gammel XP ved første oppstart.
+if (state.character.seenLevel < levelInfo().level) { state.character.seenLevel = levelInfo().level; save(); }
+applyGear();
 render();
 if (state.onboarded) {
   scheduleAndroid();

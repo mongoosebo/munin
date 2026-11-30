@@ -7,6 +7,7 @@ Munin er en liten ravn – en snillere fetter av Clippy fra gamle Office – som
 
 ## Funksjoner
 - **I dag** med energisjekk. På dager med lite energi vises bare det viktigste, i *minste versjon* («bare vask ansiktet»).
+- **XP og nivåer**: karakteren din går opp i nivå (fra «Ravneunge» til «Odins venn»), og Munin får nytt utstyr. Tunge dager gir dobbel XP, og du mister aldri noe for å hvile.
 - **«Ikke i dag»**-knapp – å hoppe over er lov og telles aldri mot deg.
 - **Plan** med oppgaver hver dag, på bestemte ukedager, med noen dagers mellomrom, eller én gang. Påminnelsestid og ferdige forslag.
 - **Påminnelser** til riktig tid, pluss én valgfri vennlig ekstra påminnelse (på nettsiden bare mens den er åpen).

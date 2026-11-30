@@ -222,3 +222,39 @@ export const GUIDE = [
 <p class="note">Munin er en vennlig hjelper, ikke en erstatning for profesjonell hjelp.</p>`,
   },
 ];
+
+/* ---------------- XP og nivåer ---------------- */
+// XP gis bare – den tas aldri fra deg (unntatt hvis du angrer en avkrysning).
+export const XP = {
+  task: 10,         // hver fullførte oppgave
+  firstOfDay: 5,    // bonus for første oppgave i dag («du var med»)
+  checkIn: 5,       // energisjekk
+  breathe: 10,      // fullført pusteøvelse (maks 3 per dag)
+  lowDayMultiplier: 2, // på dager med lite energi teller alt dobbelt
+};
+
+export const LEVEL_TITLES = [
+  'Ravneunge', 'Fjærlett', 'Reirbygger', 'Morgenflyger', 'Vindseiler',
+  'Fjellravn', 'Stjerneflyger', 'Nordlysvokter', 'Runeleser', 'Odins venn',
+];
+
+// Karakterens avatar – velges under «Meg».
+export const AVATARS = ['🦊', '🐻', '🐱', '🐸', '🦉', '🐺', '🐰', '🐢', '🦔', '🐧', '🦦', '🐲'];
+
+// Utstyr til Munin som låses opp på nivåer. `id` må finnes som <g class="gear-<id>"> i munin.js.
+export const UNLOCKS = [
+  { level: 2,  id: 'scarf',   slot: 'neck',   icon: '🧣', name: 'Strikket skjerf' },
+  { level: 3,  id: 'beanie',  slot: 'head',  icon: '🧶', name: 'Lue med dusk' },
+  { level: 4,  id: 'flower',  slot: 'hair',  icon: '🌼', name: 'Blomst i fjærene' },
+  { level: 5,  id: 'glasses', slot: 'face', icon: '🤓', name: 'Runde briller' },
+  { level: 6,  id: 'bowtie',  slot: 'neck',  icon: '🎀', name: 'Sløyfe' },
+  { level: 7,  id: 'cape',    slot: 'back',    icon: '🦸', name: 'Heltekappe' },
+  { level: 8,  id: 'viking',  slot: 'head',  icon: '⛑️', name: 'Vikinghjelm' },
+  { level: 10, id: 'crown',   slot: 'head',   icon: '👑', name: 'Krone' },
+];
+
+export const LEVEL_UP = [
+  'NIVÅ OPP! Du er nå {title}! Jeg er så stolt at fjærene mine står rett ut. 🎉',
+  'Kra kra KRA! Nivå {level} – {title}! Se hvor langt du har kommet.',
+  'Du gikk opp til nivå {level}! Det er bygget av mange små steg. Alle sammen dine.',
+];
