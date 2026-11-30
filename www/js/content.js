@@ -323,3 +323,22 @@ export const TREASURES = [
   { id: 'runekey', icon: '🗝️', name: 'Runenøkkel',     rarity: 'rare' },
   { id: 'medal',   icon: '🏅', name: 'Odins medalje',  rarity: 'rare' },
 ];
+
+/* ---------------- Introduksjon (vises første gang) ---------------- */
+// Hver scene vises i `secs` sekunder. `art` velger illustrasjonen (se introArt i app.js).
+export const INTRO = [
+  { art: 'hello', secs: 6, title: 'Hei! Jeg er Munin.',
+    text: 'Jeg er en ravn, og jeg husker ting for deg. La meg vise deg rundt – det tar under ett minutt.' },
+  { art: 'today', secs: 7, title: 'Én dag om gangen',
+    text: 'Hver dag spør jeg hvordan energien er. På tunge dager viser jeg bare det viktigste, i aller minste versjon.' },
+  { art: 'skip', secs: 6, title: 'Ingen skyld',
+    text: 'Orker du ikke? Trykk «Ikke i dag». Du mister aldri noe for å hvile, og ingenting blir «ødelagt».' },
+  { art: 'together', secs: 7, title: 'Vi gjør det sammen',
+    text: 'Vanskelig å komme i gang? Trykk «Gjør det sammen», så tar vi bare to minutter – du og jeg.' },
+  { art: 'xp', secs: 7, title: 'Alt teller',
+    text: 'Alt du gjør gir XP og en blank skatt til reiret mitt. Når du går opp i nivå, får jeg nytt utstyr.' },
+  { art: 'menu', secs: 7, title: 'Trykk på meg når som helst',
+    text: 'Jeg kan velge én liten ting for deg, rydde sammen med deg, ta en pause – eller en flytur, bare for moro skyld.' },
+  { art: 'guide', secs: 7, title: 'For de tunge dagene',
+    text: 'Under «Guide» ligger små verktøy som pusteøvelse og jording, og telefonnumre hvis du trenger noen å snakke med.' },
+];

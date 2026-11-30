@@ -1,13 +1,14 @@
 import { CATEGORIES, TEMPLATES, MUNIN, AFFIRMATIONS, GUIDE, XP, LEVEL_TITLES, AVATARS, UNLOCKS, LEVEL_UP,
-  MENU, TOGETHER_LINES, TIDY_STEPS, TREASURES } from './content.js';
+  MENU, TOGETHER_LINES, TIDY_STEPS, TREASURES, INTRO } from './content.js';
 import { Munin, RAVEN_SVG } from './munin.js';
 import * as notify from './notify.js';
 
 /* ---------------- storage ---------------- */
-const VERSION = 'v1.4'; // vises nederst i Innstillinger
+const VERSION = 'v1.5'; // vises nederst i Innstillinger
 const KEY = 'munin.v1';
 const defaultState = () => ({
   onboarded: false,
+  introSeen: false,
   tasks: [],
   done: {},      // { 'YYYY-MM-DD': [taskId] }
   skipped: {},   // { 'YYYY-MM-DD': [taskId] }
@@ -248,6 +249,84 @@ function showGearIn(el) {
     const u = UNLOCKS.find(x => x.id === g.dataset.gear);
     g.style.display = state.character.gear.includes(g.dataset.gear) && u.level <= lvl ? '' : 'none';
   });
+}
+
+/* ---------------- Introduksjon ---------------- */
+// En kort, animert omvisning som spiller av seg selv første gang. Kan hoppes over og ses igjen fra Innstillinger.
+let intro = null;
+function introArt(kind) {
+  const pill = (t, cls = '') => `<span class="i-pill ${cls}">${t}</span>`;
+  return ({
+    hello: `<div class="i-wave">👋</div>`,
+    today: `<div class="i-row">${pill('🪫 Lav', 'hl')}${pill('🙂 Grei')}${pill('⚡ God')}</div>
+      <div class="i-task"><span class="i-check">✓</span><span>🪥 Puss tennene<small>🐾 Minste versjon: 30 sekunder teller</small></span></div>`,
+    skip: `<div class="i-task"><span class="i-check off"></span><span>🚿 Dusj</span>${pill('Ikke i dag', 'hl')}</div>
+      <div class="i-note">💤 Hvile er også et valg</div>`,
+    together: `<div class="i-timer">2:00</div><div class="i-row">${pill('▶ Gjør det sammen', 'hl')}</div>`,
+    xp: `<div class="i-xp"><b>Nivå 2 · Fjærlett</b><span class="xp-bar big"><span></span></span></div>
+      <div class="i-treasures"><span>🪙</span><span>🔑</span><span>🐚</span><span>💎</span></div>`,
+    menu: `<div class="i-col">${pill('🐾 Gi meg én liten ting')}${pill('🧹 Rydd med meg i 5 minutter')}${pill('☕ Jeg trenger en pause')}${pill('🌿 Fly med meg')}</div>`,
+    guide: `<div class="i-col">${pill('🌬️ Pusteøvelse')}${pill('🌿 Jording: 5-4-3-2-1')}${pill('🤝 Noen å snakke med', 'hl')}</div>`,
+  })[kind] || '';
+}
+function openIntro() {
+  if (intro) return;
+  munin.hide();
+  const el = document.createElement('div');
+  el.className = 'intro';
+  el.innerHTML = `
+    <div class="i-bars">${INTRO.map(() => '<span><i></i></span>').join('')}</div>
+    <button class="i-skip ghost small">Hopp over</button>
+    <div class="i-scene">
+      <div class="i-art"></div>
+      <div class="i-bird">${RAVEN_SVG}</div>
+      <h2 class="i-title"></h2>
+      <p class="i-text" role="status" aria-live="polite"></p>
+    </div>
+    <div class="i-nav">
+      <button class="ghost" id="iBack">Tilbake</button>
+      <button class="ghost" id="iPause">Pause</button>
+      <button class="primary" id="iNext">Neste</button>
+    </div>`;
+  document.body.appendChild(el); document.body.classList.add('in-intro');
+  const st = intro = { el, i: 0, elapsed: 0, paused: false, last: performance.now() };
+  const bars = [...el.querySelectorAll('.i-bars i')];
+  const show = (i) => {
+    st.i = Math.max(0, Math.min(INTRO.length - 1, i)); st.elapsed = 0; st.last = performance.now();
+    const sc = INTRO[st.i], last = st.i === INTRO.length - 1;
+    $('.i-art', el).innerHTML = introArt(sc.art);
+    $('.i-title', el).textContent = sc.title; $('.i-text', el).textContent = sc.text;
+    $('#iNext', el).textContent = last ? 'La oss begynne' : 'Neste';
+    $('#iBack', el).style.visibility = st.i ? '' : 'hidden';
+    // Munin viser fram litt utstyr i XP-scenen.
+    el.querySelectorAll('.i-bird [data-gear]').forEach(g => { g.style.display = sc.art === 'xp' && ['scarf', 'crown'].includes(g.dataset.gear) ? '' : 'none'; });
+    const scene = $('.i-scene', el); scene.classList.remove('in'); void scene.offsetWidth; scene.classList.add('in');
+    bars.forEach((b, n) => { b.style.width = n < st.i ? '100%' : '0%'; });
+  };
+  st.timer = setInterval(() => {
+    const now = performance.now();
+    if (!st.paused && !document.hidden) st.elapsed += now - st.last;
+    st.last = now;
+    const dur = INTRO[st.i].secs * 1000;
+    bars[st.i].style.width = Math.min(100, st.elapsed / dur * 100) + '%';
+    // Siste scene blir stående til du trykker selv.
+    if (st.elapsed >= dur && st.i < INTRO.length - 1) show(st.i + 1);
+  }, 100);
+  const next = () => (st.i === INTRO.length - 1 ? closeIntro() : show(st.i + 1));
+  $('#iNext', el).addEventListener('click', next);
+  $('#iBack', el).addEventListener('click', () => show(st.i - 1));
+  $('#iPause', el).addEventListener('click', (e) => { st.paused = !st.paused; e.currentTarget.textContent = st.paused ? 'Spill av' : 'Pause'; });
+  $('.i-skip', el).addEventListener('click', closeIntro);
+  st.onKey = (e) => { if (e.key === 'ArrowRight') next(); else if (e.key === 'ArrowLeft') show(st.i - 1); else if (e.key === 'Escape') closeIntro(); };
+  document.addEventListener('keydown', st.onKey);
+  show(0);
+}
+function closeIntro() {
+  if (!intro) return;
+  clearInterval(intro.timer); document.removeEventListener('keydown', intro.onKey);
+  intro.el.remove(); intro = null; document.body.classList.remove('in-intro');
+  state.introSeen = true; save();
+  if (!state.onboarded) munin.say('Kra! Hyggelig å treffe deg. Velg bare noen få ting – vi begynner i det små.', { mood: 'happy', duration: 9000 });
 }
 
 /* ---------------- Fly med meg ---------------- */
@@ -900,6 +979,11 @@ async function renderSettings(main) {
       <button class="ghost" id="testN">Send en testpåminnelse</button>
     </section>
     <section class="card form">
+      <h2>Introduksjon</h2>
+      <p class="muted small">Munin viser deg rundt på under ett minutt.</p>
+      <button class="ghost" id="sIntro">▶ Se introduksjonen igjen</button>
+    </section>
+    <section class="card form">
       <h2>Dataene dine</h2>
       <p class="muted small">Alt lagres bare på denne enheten. Bruk eksport/import for å flytte det til en annen enhet.</p>
       <div class="row wrap">
@@ -913,6 +997,7 @@ async function renderSettings(main) {
   $('#sName').addEventListener('change', e => upd('name', e.target.value.trim()));
   $('#sMunin').addEventListener('change', e => { upd('munin', e.target.checked); munin.setEnabled(e.target.checked); });
   $('#sPos')?.addEventListener('click', () => { state.muninPos = null; munin.setPosition(null); save(); render(); });
+  $('#sIntro').addEventListener('click', openIntro);
   $('#sNudges').addEventListener('change', e => upd('nudges', e.target.checked));
   $('#sFollow').addEventListener('change', e => upd('followUp', e.target.checked));
   $('#sFollowMins').addEventListener('change', e => upd('followUpMins', +e.target.value));
@@ -941,7 +1026,7 @@ async function renderSettings(main) {
   $('#reset').addEventListener('click', (e) => {
     const b = e.currentTarget;
     if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = 'Trykk igjen – dette sletter alt'; return; }
-    state = defaultState(); ensureSeed(); save(); munin.setEnabled(true); munin.setPosition(null); applyGear(); render();
+    state = defaultState(); ensureSeed(); save(); munin.setEnabled(true); munin.setPosition(null); applyGear(); render(); openIntro();
   });
 }
 
@@ -961,7 +1046,7 @@ function renderOnboarding(main) {
       </div>
       <button class="primary wide" id="oGo">La oss begynne</button>
     </section>`;
-  setTimeout(() => munin.say('Kra! Hyggelig å treffe deg. Velg bare noen få ting – vi begynner i det små.', { mood: 'happy', duration: 9000 }), 500);
+  setTimeout(() => { if (!intro) munin.say('Kra! Hyggelig å treffe deg. Velg bare noen få ting – vi begynner i det små.', { mood: 'happy', duration: 9000 }); }, 500);
   $('#oGo').addEventListener('click', async () => {
     state.settings.name = $('#oName').value.trim();
     const picked = [...main.querySelectorAll('.starter input:checked')].map(c => TEMPLATES[+c.value]);
@@ -1101,6 +1186,8 @@ munin.setPosition(state.muninPos);
 munin.onMove = (pos) => { state.muninPos = pos; save(); };
 munin.setSleepy(isNight());
 render();
+// Første gang: Munin viser deg rundt før du velger oppgaver.
+if (!state.onboarded && !state.introSeen) openIntro();
 if (state.onboarded) {
   scheduleAndroid();
   setTimeout(bootGreeting, 700);
@@ -1112,7 +1199,7 @@ if ('serviceWorker' in navigator && notify.platform === 'web' && location.protoc
   const hadWorker = !!navigator.serviceWorker.controller;
   let reloaded = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (!hadWorker || reloaded || sess || fly) return;
+    if (!hadWorker || reloaded || sess || fly || intro) return;
     reloaded = true; location.reload();
   });
   navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => {});
