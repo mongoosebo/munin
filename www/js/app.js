@@ -1,10 +1,10 @@
 import { CATEGORIES, TEMPLATES, MUNIN, AFFIRMATIONS, GUIDE, XP, LEVEL_TITLES, AVATARS, UNLOCKS, LEVEL_UP,
-  MENU, TOGETHER_LINES, TIDY_STEPS, TREASURES, INTRO } from './content.js';
-import { Munin, RAVEN_SVG } from './munin.js';
+  MENU, TOGETHER_LINES, TIDY_STEPS, TREASURES, INTRO, HUGIN } from './content.js';
+import { Munin, RAVEN_SVG, HUGIN_SVG } from './munin.js';
 import * as notify from './notify.js';
 
 /* ---------------- storage ---------------- */
-const VERSION = 'v1.10'; // vises nederst i Innstillinger
+const VERSION = 'v1.11'; // vises nederst i Innstillinger
 const KEY = 'munin.v1';
 const defaultState = () => ({
   onboarded: false,
@@ -17,10 +17,11 @@ const defaultState = () => ({
   breaths: {},   // { 'YYYY-MM-DD': antall fullførte pusteøvelser }
   sessions: {},  // { 'YYYY-MM-DD': { together: n, tidy: n } }
   comebacks: {}, // { 'YYYY-MM-DD': true } – velkommen tilbake-bonus
-  lastOpen: '', eveningShown: '', hugin: '',
+  lastOpen: '', eveningShown: '',
+  talks: {},     // { 'YYYY-MM-DD': n } – ganger du har skrevet til Hugin (teksten lagres aldri)
   muninPos: null,
   character: { avatar: '🦊', gear: [], seenLevel: 1, seed: 0 },
-  settings: { name: '', munin: true, nudges: true, followUp: true, followUpMins: 60 },
+  settings: { name: '', munin: true, hugin: true, nudges: true, followUp: true, followUpMins: 60 },
 });
 let state = load();
 function load() {
@@ -95,13 +96,14 @@ function xpForDay(k) {
     + (state.energy[k] ? XP.checkIn : 0)
     + Math.min(3, state.breaths[k] || 0) * XP.breathe
     + Math.min(3, state.sessions[k]?.together || 0) * XP.together
-    + Math.min(2, state.sessions[k]?.tidy || 0) * XP.tidy;
+    + Math.min(2, state.sessions[k]?.tidy || 0) * XP.tidy
+    + Math.min(1, state.talks[k] || 0) * XP.hugin;
   if (state.energy[k] === 'low') xp *= XP.lowDayMultiplier;
   return xp + (state.comebacks[k] ? XP.comeback : 0);
 }
 function totalXP() {
   const days = new Set([...Object.keys(state.done), ...Object.keys(state.energy), ...Object.keys(state.breaths),
-    ...Object.keys(state.sessions), ...Object.keys(state.comebacks)]);
+    ...Object.keys(state.sessions), ...Object.keys(state.comebacks), ...Object.keys(state.talks)]);
   let xp = 0; for (const k of days) xp += xpForDay(k); return xp;
 }
 // XP som trengs fra nivå n til n+1: 50, 75, 100, 125 …
@@ -252,6 +254,105 @@ function showGearIn(el) {
   });
 }
 
+/* ---------------- Hugin – lytter til følelser ---------------- */
+// Hugin sitter nede til venstre. Du skriver hva du føler, og han anerkjenner og normaliserer.
+// Alt skjer i nettleseren: teksten lagres ikke og sendes ingen steder.
+const huginRoot = $('#hugin');
+function setupHugin() {
+  huginRoot.innerHTML = `<button class="hugin-bird" aria-label="Hugin – trykk for å skrive hva du føler">${HUGIN_SVG}<span class="hugin-tag">Hugin</span></button>`;
+  const bird = $('.hugin-bird', huginRoot);
+  bird.addEventListener('click', openHugin);
+  const blink = () => { bird.classList.add('blink'); setTimeout(() => bird.classList.remove('blink'), 160); setTimeout(blink, 3000 + Math.random() * 4500); };
+  setTimeout(blink, 2600);
+  huginRoot.hidden = !state.settings.hugin;
+}
+function analyzeFeelings(text) {
+  const t = ' ' + text.toLowerCase() + ' ';
+  if (new RegExp(HUGIN.crisis, 'i').test(t)) return { crisis: true };
+  let found = HUGIN.feelings.map(f => ({ f, n: (t.match(new RegExp(f.re, 'g')) || []).length }))
+    .filter(x => x.n).sort((a, b) => b.n - a.n).map(x => x.f);
+  // «blir aldri bedre» og «ikke bra» skal ikke leses som at noe er bra.
+  if (found.length > 1 || /(ikke|aldri|ingenting|lite)\s+(\S+\s+){0,2}(bedre|bra|glad|fint|forn[øo]yd|stolt)/.test(t)) found = found.filter(f => f.id !== 'good');
+  return { feelings: found.slice(0, 2) };
+}
+const HUGIN_ACTIONS = {
+  breathe: () => openSession('breathe'), pause: () => openSession('pause'), home: () => openSession('tidy'),
+  tiny: () => oneSmallThing(), ground: () => openGuide('ground'), thoughts: () => openGuide('thoughts'),
+  help: () => openGuide('help'), hygiene: () => openGuide('hygiene'),
+};
+function openHugin() {
+  if (sess || fly || intro) return;
+  munin.hide();
+  const dlg = $('#huginDlg');
+  dlg.innerHTML = `
+    <div class="hg">
+      <div class="hg-head">
+        <div class="hg-bird">${HUGIN_SVG}</div>
+        <div><h2>Hugin lytter</h2><p class="muted small">Det du skriver lagres ikke og sendes ingen steder.</p></div>
+        <button class="ghost hg-close" aria-label="Lukk">✕</button>
+      </div>
+      <div class="hg-log" role="log" aria-live="polite"></div>
+      <form class="hg-form">
+        <div class="chips hg-chips">${HUGIN.feelings.map(f => `<button type="button" class="chip" data-feel="${f.id}">${esc(f.label)}</button>`).join('')}</div>
+        <textarea name="t" rows="2" maxlength="1500" placeholder="Akkurat nå føler jeg …" aria-label="Skriv hva du føler"></textarea>
+        <div class="hg-send"><button type="button" class="link" id="hgHelp">Trenger du et menneske nå?</button><button type="submit" class="primary">Si det til Hugin</button></div>
+      </form>
+      <p class="note">Hugin kjenner igjen ord og svarer med ferdigskrevne setninger. Han er ikke et menneske eller en terapeut.</p>
+    </div>`;
+  const log = $('.hg-log', dlg), form = $('form', dlg), ta = form.t;
+  // Svar fra Hugin rulles slik at du ser starten av svaret; dine egne meldinger rulles helt ned.
+  const add = (who, html) => {
+    const d = Object.assign(document.createElement('div'), { className: 'hg-msg ' + who, innerHTML: html });
+    log.appendChild(d);
+    log.scrollTop = who.startsWith('hg-bot') && !who.includes('typing') ? d.offsetTop - log.offsetTop - 6 : log.scrollHeight;
+    return d;
+  };
+  const go2 = (fn) => { dlg.close(); fn(); };
+  const reply = (a) => {
+    const wait = add('hg-bot typing', '<p>…</p>');
+    setTimeout(() => {
+      wait.remove();
+      if (a.crisis) {
+        // Tanker om selvmord eller selvskading: ingen «normalisering», bare omsorg og veien til et menneske.
+        add('hg-bot crisis', HUGIN.crisisText.map(p => `<p>${esc(p)}</p>`).join('') + `
+          <div class="hg-phones">
+            <a href="tel:116123"><b>116 123</b><span>Mental Helse – hjelpetelefonen, døgnåpen</span></a>
+            <a href="tel:22400040"><b>22 40 00 40</b><span>Kirkens SOS, døgnåpen</span></a>
+            <a href="tel:116117"><b>116 117</b><span>Legevakt</span></a>
+            <a href="tel:113" class="urgent"><b>113</b><span>Akutt fare</span></a>
+          </div><p>${esc(HUGIN.crisisAfter)}</p>`);
+        return;
+      }
+      if (!a.feelings.length) { add('hg-bot', HUGIN.fallback.map(p => `<p>${esc(p)}</p>`).join('')); return; }
+      const [f1, f2] = a.feelings;
+      const paras = [
+        `Det høres ut som ${f1.phrase}${f2 ? `, og at ${f2.phrase}` : ''}. ${pick(f1.validate)}`,
+        pick(f1.normalize), f2 ? pick(f2.normalize) : '', f1.suggest.text,
+      ].filter(Boolean);
+      const m = add('hg-bot', paras.map(p => `<p>${esc(p)}</p>`).join('')
+        + (HUGIN_ACTIONS[f1.suggest.action] ? `<button class="primary small" data-act="${f1.suggest.action}">${esc(f1.suggest.label)}</button>` : ''));
+      $('[data-act]', m)?.addEventListener('click', (e) => go2(HUGIN_ACTIONS[e.currentTarget.dataset.act]));
+      // Å sette ord på noe gir litt XP én gang om dagen (vises ikke her, for ikke å forstyrre).
+      state.talks[dayKey()] = (state.talks[dayKey()] || 0) + 1; save();
+    }, 700);
+  };
+  add('hg-bot', `<p>${esc(HUGIN.hello)}</p>`);
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const text = ta.value.trim(); if (!text) { ta.focus(); return; }
+    add('me', `<p>${esc(text)}</p>`); ta.value = '';
+    reply(analyzeFeelings(text));
+  });
+  dlg.querySelectorAll('[data-feel]').forEach(b => b.addEventListener('click', () => {
+    const f = HUGIN.feelings.find(x => x.id === b.dataset.feel);
+    add('me', `<p>${esc(f.label)}</p>`); reply({ feelings: [f] });
+  }));
+  $('#hgHelp', dlg).addEventListener('click', () => go2(HUGIN_ACTIONS.help));
+  $('.hg-close', dlg).addEventListener('click', () => dlg.close());
+  dlg.showModal();
+  dlg.addEventListener('close', () => { if (view === 'me' || view === 'today') render(); }, { once: true });
+}
+
 /* ---------------- Introduksjon ---------------- */
 // En kort, animert omvisning som spiller av seg selv første gang. Kan hoppes over og ses igjen fra Innstillinger.
 let intro = null;
@@ -259,7 +360,7 @@ function introArt(kind) {
   const pill = (t, cls = '') => `<span class="i-pill ${cls}">${t}</span>`;
   return ({
     hello: `<div class="i-wave">👋</div>`,
-    odin: `<div class="i-ravens"><div class="i-hugin">${RAVEN_SVG}</div></div>
+    odin: `<div class="i-ravens"><div class="i-hugin">${HUGIN_SVG}</div></div>
       <div class="i-row">${pill('Hugin · «tanke»')}${pill('Munin · «minne»', 'hl')}</div>`,
     why: `<div class="i-row">${pill('🪥 Kroppspleie')}${pill('🏠 Et ryddig hjem')}${pill('🌱 Deg selv')}</div>
       <div class="i-note">Små steg · ingen skyld · i ditt tempo</div>`,
@@ -595,9 +696,9 @@ function finishTidy(full) {
 let peekTimer;
 $('#main').addEventListener('scroll', () => {
   if (!$('.munin-bubble').hidden) return;
-  $('#munin').classList.add('peek');
+  $('#munin').classList.add('peek'); $('#hugin').classList.add('peek');
   clearTimeout(peekTimer);
-  peekTimer = setTimeout(() => $('#munin').classList.remove('peek'), 1400);
+  peekTimer = setTimeout(() => { $('#munin').classList.remove('peek'); $('#hugin').classList.remove('peek'); }, 1400);
 }, { passive: true });
 
 /* ---------------- navigation ---------------- */
@@ -908,6 +1009,7 @@ function renderMe(main) {
         <li>🌬️ Pusteøvelse: <b>${XP.breathe} XP</b> (opptil 3 om dagen)</li>
         <li>▶ «Gjør det sammen» med Munin: <b>+${XP.together} XP</b> – også når du ikke blir ferdig</li>
         <li>🧹 «Rydd med Munin»: <b>${XP.tidy} XP</b></li>
+        <li>🪶 Sette ord på noe til Hugin: <b>${XP.hugin} XP</b> (én gang om dagen)</li>
         <li>🪫 På dager med lite energi teller <b>alt dobbelt</b> – fordi det er tyngre da.</li>
         <li>↷ «Ikke i dag» koster ingenting. Du mister aldri XP for å hvile.</li>
       </ul>
@@ -1009,6 +1111,7 @@ async function renderSettings(main) {
     <section class="card form">
       <label>Hva skal Munin kalle deg?<input id="sName" value="${esc(s.name)}" placeholder="Navnet ditt (valgfritt)"></label>
       <label class="switch"><input type="checkbox" id="sMunin" ${s.munin ? 'checked' : ''}><span>Vis Munin-ravnen</span></label>
+      <label class="switch"><input type="checkbox" id="sHugin" ${s.hugin ? 'checked' : ''}><span>Vis Hugin (lytter til følelser)</span></label>
       ${state.muninPos ? '<p><button class="link" id="sPos">Sett Munin tilbake på plassen sin</button></p>' : '<p class="muted small">Tips: du kan dra Munin dit du vil ha ham.</p>'}
       <label class="switch"><input type="checkbox" id="sNudges" ${s.nudges ? 'checked' : ''}><span>Påminnelser når det er tid for oppgaven</span></label>
       <label class="switch"><input type="checkbox" id="sFollow" ${s.followUp ? 'checked' : ''}><span>Én vennlig ekstra påminnelse hvis oppgaven fortsatt er åpen</span></label>
@@ -1043,6 +1146,7 @@ async function renderSettings(main) {
   $('#sMunin').addEventListener('change', e => { upd('munin', e.target.checked); munin.setEnabled(e.target.checked); });
   $('#sPos')?.addEventListener('click', () => { state.muninPos = null; munin.setPosition(null); save(); render(); });
   $('#sIntro').addEventListener('click', openIntro);
+  $('#sHugin').addEventListener('change', e => { upd('hugin', e.target.checked); huginRoot.hidden = !e.target.checked; });
   $('#sNudges').addEventListener('change', e => upd('nudges', e.target.checked));
   $('#sFollow').addEventListener('change', e => upd('followUp', e.target.checked));
   $('#sFollowMins').addEventListener('change', e => upd('followUpMins', +e.target.value));
@@ -1064,14 +1168,14 @@ async function renderSettings(main) {
       const data = JSON.parse(await e.target.files[0].text());
       if (!Array.isArray(data.tasks)) throw new Error('bad file');
       state = { ...defaultState(), ...data, settings: { ...defaultState().settings, ...data.settings }, character: { ...defaultState().character, ...data.character } };
-      ensureSeed(); save(); munin.setEnabled(state.settings.munin); munin.setPosition(state.muninPos); applyGear(); render();
+      ensureSeed(); save(); munin.setEnabled(state.settings.munin); munin.setPosition(state.muninPos); huginRoot.hidden = !state.settings.hugin; applyGear(); render();
       munin.say('Sånn! Alle oppgavene dine er tilbake.', { duration: 5000 });
     } catch { munin.say('Hmm, den fila ser ikke ut som en Munin-sikkerhetskopi.', { mood: 'curious', duration: 6000 }); }
   });
   $('#reset').addEventListener('click', (e) => {
     const b = e.currentTarget;
     if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = 'Trykk igjen – dette sletter alt'; return; }
-    state = defaultState(); ensureSeed(); save(); munin.setEnabled(true); munin.setPosition(null); applyGear(); render(); openIntro();
+    state = defaultState(); ensureSeed(); save(); munin.setEnabled(true); munin.setPosition(null); huginRoot.hidden = false; applyGear(); render(); openIntro();
   });
 }
 
@@ -1168,7 +1272,7 @@ function fire(t, body) {
   });
 }
 
-/* ---------------- kveldsord, velkommen tilbake, Hugin ---------------- */
+/* ---------------- kveldsord og velkommen tilbake ---------------- */
 // Kveldsord: en kort oppsummering av dagen, én gang per kveld.
 function eveningWord() {
   const h = new Date().getHours(), k = dayKey();
@@ -1194,12 +1298,6 @@ function bootGreeting() {
   save();
   if (eveningWord() || isNight()) return;
   munin.say(pick(greetingPool()) + (state.energy[k] ? '' : ' Hvordan er energien i dag?'), { mood: 'happy', duration: state.energy[k] ? 7000 : 10000 });
-  // En sjelden gang stikker Hugin innom.
-  if (state.hugin !== k && Math.random() < 0.1) setTimeout(() => {
-    if (munin.blocking || sess) return;
-    state.hugin = k; save();
-    munin.visit(); munin.say(pick(MENU.hugin), { mood: 'happy', duration: 9000 });
-  }, 9000);
 }
 
 /* ---------------- boot ---------------- */
@@ -1230,6 +1328,7 @@ applyGear();
 munin.setPosition(state.muninPos);
 munin.onMove = (pos) => { state.muninPos = pos; save(); };
 munin.setSleepy(isNight());
+setupHugin();
 render();
 // Første gang: Munin viser deg rundt før du velger oppgaver.
 if (!state.onboarded && !state.introSeen) openIntro();

@@ -98,6 +98,15 @@ export const RAVEN_SVG = `
   </g>
 </svg>`;
 
+// Hugin: samme tegning som Munin, men i varm plommefarge (og egne gradient-id-er, så de ikke deler farger).
+const HUGIN_COLORS = {
+  '#3a4260': '#6a4a74', '#1b1f30': '#33203c', '#2c3350': '#54385e', '#141726': '#24152b', '#161a29': '#2a1a31',
+  '#454e72': '#86628e', '#4b5684': '#8f6c9c', '#59607e': '#8a7388', '#3f4562': '#644f66', '#2f3654': '#573c62',
+};
+export const HUGIN_SVG = Object.entries(HUGIN_COLORS)
+  .reduce((svg, [from, to]) => svg.replaceAll(from, to), RAVEN_SVG)
+  .replaceAll('rvBody', 'rvBodyH').replaceAll('rvWing', 'rvWingH');
+
 export class Munin {
   constructor(root) {
     this.root = root;

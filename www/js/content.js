@@ -233,6 +233,7 @@ export const XP = {
   breathe: 10,      // fullført pusteøvelse (maks 3 per dag)
   together: 5,      // «Gjør det sammen»-økt (maks 3 per dag) – også hvis du ikke ble ferdig
   tidy: 15,         // «Rydd med Munin»-økt (maks 2 per dag)
+  hugin: 5,         // sette ord på noe til Hugin (én gang per dag)
   comeback: 20,     // velkommen tilbake-bonus etter noen dager borte
   lowDayMultiplier: 2, // på dager med lite energi teller alt dobbelt
 };
@@ -330,8 +331,8 @@ export const TREASURES = [
 export const INTRO = [
   { art: 'hello', secs: 6, title: 'Hei! Jeg er Munin.',
     text: 'Jeg er en ravn, og jeg husker ting for deg. La meg vise deg rundt – det tar litt over ett minutt.' },
-  { art: 'odin', secs: 8, title: 'Hugin og Munin',
-    text: 'I norrøn mytologi har Odin to ravner. Hver dag flyr de ut over verden og kommer hjem og forteller hva de har sett. Hugin betyr «tanke». Munin betyr «minne» – og det er meg.' },
+  { art: 'odin', secs: 10, title: 'Hugin og Munin',
+    text: 'I norrøn mytologi har Odin to ravner. Hver dag flyr de ut over verden og kommer hjem og forteller hva de har sett. Hugin betyr «tanke» – han sitter nede til venstre og lytter når du vil sette ord på noe du føler. Munin betyr «minne», og det er meg.' },
   { art: 'why', secs: 8, title: 'Hva er dette for?',
     text: 'Når man er deprimert, kan dusj, tannpuss og oppvask føles som fjell. Denne appen er laget for akkurat det: å gjøre hverdagen overkommelig igjen, ett lite steg om gangen.' },
   { art: 'today', secs: 7, title: 'Én dag om gangen',
@@ -351,3 +352,93 @@ export const INTRO = [
   { art: 'guide', secs: 7, title: 'For de tunge dagene',
     text: 'Under «Guide» ligger små verktøy som pusteøvelse og jording, og telefonnumre hvis du trenger noen å snakke med.' },
 ];
+
+/* ---------------- Hugin – lytter til følelser ---------------- */
+// Hugin kjenner igjen ord i det du skriver og svarer med ferdigskrevne setninger.
+// Ingenting sendes noe sted. Han er ikke en terapeut, og sier det selv.
+//  re:        ord/ordstammer som gjenkjennes (regulært uttrykk, små bokstaver)
+//  phrase:    passer etter «Det høres ut som …»
+//  validate:  anerkjenner følelsen        normalize: forteller at den er vanlig og forståelig
+//  suggest:   ett lite, frivillig forslag  (action: breathe | ground | thoughts | help | tiny | pause | hygiene | home)
+export const HUGIN = {
+  hello: 'Hei. Jeg er Hugin – navnet mitt betyr «tanke». Skriv hva du føler eller tenker på, eller velg et ord under. Jeg har god tid.',
+  // Ord som tyder på tanker om selvmord eller selvskading. Da svarer Hugin med hjelpetelefoner, ikke med vanlige svar.
+  crisis: 'selvmord|sj[øo]lmord|suicid|ta (mitt |mitt eget )?liv(?![a-zæøå])|ta livet (mitt|av meg)|vil (bare |helst )?d[øo](?![a-zæøå])|[øo]nsker (å |meg )?d[øo]d?(?![a-zæøå])|lyst til å d[øo](?![a-zæøå])|vil ikke leve|orker ikke (å )?leve|ikke (vil|orker) (å )?leve|leve lenger|skade meg|selvskad|kutte meg|bedre uten meg|bedre om jeg (var borte|ikke fantes|var d[øo]d)|forsvinne for godt|gj[øo]re slutt på (alt|det|livet)|ende (alt|livet)|avslutte (alt|livet)|ingen grunn til å leve|kill myself|want to die',
+  crisisText: [
+    'Takk for at du skrev det til meg. Det du bærer på nå høres veldig tungt ut, og du skal ikke bære det alene.',
+    'Jeg er bare en ravn i en app, og dette fortjener et ekte menneske. Det finnes folk som er på jobb akkurat nå for å snakke med noen som har det som deg.',
+  ],
+  crisisAfter: 'Hvis du er redd for at du kan komme til å skade deg selv nå, ring 113. Jeg blir her hos deg imens.',
+  fallback: [
+    'Takk for at du satte ord på det. Det er ikke alltid lett.',
+    'Jeg kjente ikke igjen alle ordene, men jeg trenger ikke forstå alt for å vite dette: det du føler er ekte, og det er lov å føle det.',
+    'Vil du velge et ord under som ligner, så kan jeg si litt mer?',
+  ],
+  feelings: [
+    { id: 'hopeless', label: 'Håpløst', phrase: 'det er vanskelig å se at noe kan bli bedre',
+      re: 'h[åa]pl[øo]s|aldri (bli )?bedre|blir ikke bedre|ingen vits|gir opp|gi opp|hjelper ikke|nyttel[øo]s|ingen framtid|ingen fremtid|ser ikke noe poeng|meningsl[øo]s',
+      validate: ['Det er utmattende å ha det sånn, og det gir mening at du er sliten av det.'],
+      normalize: ['Håpløshet er en av de vanligste følelsene når man er deprimert. Den føles som en sannhet om framtiden, men den er et symptom – litt som feber. Veldig mange som har følt akkurat dette, har fått det bedre.'],
+      suggest: { text: 'Dette er tungt å stå i alene. Fastlegen eller en hjelpetelefon kan være et sted å begynne – bare for å si det høyt til et menneske.', action: 'help', label: 'Se hvem jeg kan snakke med' } },
+    { id: 'worthless', label: 'Ubrukelig', phrase: 'du er veldig hard mot deg selv akkurat nå',
+      re: 'ubrukelig|verdil[øo]s|mislyk|taper|dum(?![a-zæøå])|idiot|hater meg selv|ingenting verdt|ikke verdt|lat(?![a-zæøå])|udugelig|klarer aldri|får ikke til noe|til bry|en byrde',
+      validate: ['De tankene gjør vondt, og jeg skjønner at de tar mye plass.'],
+      normalize: ['Når man har det tungt, blir den indre stemmen ofte mye strengere enn den ville vært mot noen andre. At tanken er høylytt, betyr ikke at den er sann. Du ville neppe sagt det samme til en venn som hadde det som deg.'],
+      suggest: { text: 'I guiden ligger noen spørsmål du kan stille en hard tanke. De tar ett minutt.', action: 'thoughts', label: 'Vis meg spørsmålene' } },
+    { id: 'shame', label: 'Skam', phrase: 'du skammer deg',
+      re: 'skam|flau|pinlig|ekkel|skitten|lukter|m[øo]kkete|uflidd|ustelt|t[øo]r ikke vise|ingen kan se',
+      validate: ['Skam er tung å bære, og den vil gjerne at man skal gjemme seg.'],
+      normalize: ['Veldig mange som har det tungt, sliter med nettopp dusj, tannpuss, klesvask og rot. Det er et av de vanligste tegnene på at man har lite krefter – ikke på at man er skitten eller lat. Du er langt fra den eneste.'],
+      suggest: { text: 'Hvis du vil, finnes det mellomløsninger som teller like mye som en hel dusj.', action: 'hygiene', label: 'Vis meg de små løsningene' } },
+    { id: 'guilt', label: 'Dårlig samvittighet', phrase: 'du bærer på dårlig samvittighet',
+      re: 'skyld|samvittighet|burde|skulle ha|svikt|skuffe|lovet|ikke gjort|utsatt|utsetter',
+      validate: ['At du kjenner på det, viser at du bryr deg. Det er en fin ting ved deg, selv om det gjør vondt nå.'],
+      normalize: ['Når kreftene er små, hoper det seg opp ting man «burde» ha gjort. Det skjer med nesten alle som har det tungt. Det du ikke rakk, sier noe om hvor mye energi du hadde – ikke om hva slags menneske du er.'],
+      suggest: { text: 'Én bitteliten ting kan dempe følelsen mer enn man skulle tro. Munin kan velge den for deg.', action: 'tiny', label: 'Gi meg én liten ting' } },
+    { id: 'lonely', label: 'Ensom', phrase: 'du føler deg alene',
+      re: 'ensom|alene|ingen bryr|ingen venner|ingen å snakke|savner|isolert|utenfor|glemt',
+      validate: ['Ensomhet kjennes i hele kroppen. Det er ikke rart det gjør vondt.'],
+      normalize: ['Depresjon får mange til å trekke seg unna, og så kjennes avstanden enda større. Det er veldig vanlig, og det betyr ikke at folk har sluttet å bry seg om deg.'],
+      suggest: { text: 'En kort melding til én person («tenkte på deg») holder. Og vil du snakke med noen i kveld, er hjelpetelefonene også til for helt vanlig ensomhet.', action: 'help', label: 'Se hvem jeg kan snakke med' } },
+    { id: 'empty', label: 'Tom', phrase: 'alt føles flatt og tomt',
+      re: '(?<![a-zæøå])tom(t|me)?(?![a-zæøå])|nummen|f[øo]ler ingenting|likegyldig|flat|bryr meg ikke|gr[åa]tt|ingenting betyr',
+      validate: ['Å ikke føle noe kan være like slitsomt som å føle for mye.'],
+      normalize: ['Tomhet og nummenhet er veldig vanlig ved depresjon. Det er ofte kroppens måte å skru ned på når alt har vært for mye lenge. Følelsene er ikke borte for godt, selv om det kjennes sånn.'],
+      suggest: { text: 'Noe som kan vekke kroppen litt: kaldt vann på håndleddene, eller å legge merke til fem ting du ser.', action: 'ground', label: 'Prøv jording' } },
+    { id: 'anxious', label: 'Engstelig', phrase: 'det er mye uro i deg',
+      re: 'angst|redd|bekymr|urolig|uro(?![a-zæøå])|stress|nerv[øo]s|panikk|engst|gruer|hjertebank|anspent|tankekj[øo]r|kverner',
+      validate: ['Uro tar mye krefter, også når man «bare» sitter stille.'],
+      normalize: ['Angst og bekymring er kroppens alarmsystem som går litt for lett. Det er ubehagelig, men ikke farlig, og det går over – også når det ikke kjennes sånn. Svært mange kjenner på dette.'],
+      suggest: { text: 'Rolig pust med lang utpust kan skru alarmen litt ned. Munin puster gjerne sammen med deg.', action: 'breathe', label: 'Pust med Munin' } },
+    { id: 'overwhelmed', label: 'Overveldet', phrase: 'alt har blitt for mye på en gang',
+      re: 'overveld|for mye|alt på en gang|klarer ikke|kaos|rot(et|ete)?(?![a-zæøå])|uoverkommelig|vet ikke hvor|orker ikke begynne|fjell',
+      validate: ['Når alt står i kø samtidig, er det ikke rart at kroppen sier stopp.'],
+      normalize: ['Hjernen takler dårlig å se hele haugen på en gang, særlig når man er sliten. Det er helt vanlig å fryse da. Det betyr ikke at du ikke kan, bare at biten er for stor.'],
+      suggest: { text: 'Du trenger ikke se hele fjellet. Fem minutter med Munin, ett steg om gangen – og så stopper dere.', action: 'home', label: 'Rydd med Munin i 5 minutter' } },
+    { id: 'sad', label: 'Trist', phrase: 'du er trist og har det vondt',
+      re: 'trist|lei meg|gr[åa]t|nedfor|deppa|deprim|nedstemt|vondt|tungt|tung dag|sorg|s[øo]rger|ulykkelig',
+      validate: ['Jeg er glad du sa det. Tristhet trenger ikke en god nok grunn for å få lov til å være der.'],
+      normalize: ['Det er menneskelig å ha det sånn, og ved depresjon kan tristheten komme uten at noe bestemt har skjedd. Det er ikke svakhet. Følelser er som vær – de skifter, også de tunge.'],
+      suggest: { text: 'Du trenger ikke fikse noe nå. Men litt rolig pust kan gjøre det bittelitt lettere å være i det.', action: 'breathe', label: 'Pust med Munin' } },
+    { id: 'tired', label: 'Sliten', phrase: 'du er helt tom for krefter',
+      re: 'sliten|utslitt|tr[øo]tt|orker ikke|ork(?![a-zæøå])|energi|tappet|utmatt|kjempetung|tung i kroppen|utbrent',
+      validate: ['Det høres slitsomt ut. Og det er slitsomt å være sliten lenge.'],
+      normalize: ['Lite energi er et av hovedtegnene på depresjon – kroppen går rett og slett på sparebluss. Det er ikke latskap. Å hvile er da ikke å gi opp, men å bruke kreftene riktig.'],
+      suggest: { text: 'Hva med en ordentlig pause, helt uten krav? Munin holder deg med selskap.', action: 'pause', label: 'Ta en pause' } },
+    { id: 'angry', label: 'Sint', phrase: 'du er sint eller frustrert',
+      re: 'sint|irritert|forbanna|frustrert|rasende|(?<![a-zæøå])sur(?![a-zæøå])|provosert|urettferdig|lei av',
+      validate: ['Sinne er også en følelse som har lov til å være der. Ofte forteller den at noe er urettferdig eller for mye.'],
+      normalize: ['Mange blir overrasket over at depresjon kan kjennes som irritasjon og kort lunte, ikke bare tristhet. Det er vanlig, og det gjør deg ikke til et vanskelig menneske.'],
+      suggest: { text: 'Noen ganger hjelper det å la kroppen lande før man gjør noe med saken.', action: 'ground', label: 'Prøv jording' } },
+    { id: 'sleep', label: 'Får ikke sove', phrase: 'søvnen er vanskelig for tiden',
+      re: 'sove|s[øo]vn|v[åa]ken|mareritt|ligger og|natta|d[øo]gnrytme',
+      validate: ['Netter uten søvn gjør alt annet tyngre. Det er tungt å ligge der.'],
+      normalize: ['Søvnvansker henger veldig ofte sammen med depresjon og uro. Det er ikke noe du gjør feil. En dårlig natt ødelegger heller ikke alt – kroppen tar igjen mer enn man tror.'],
+      suggest: { text: 'Rolig pust kan gjøre det lettere å falle til ro. Varer det over tid, er det verdt å nevne for fastlegen.', action: 'breathe', label: 'Pust med Munin' } },
+    { id: 'good', label: 'Litt bedre', phrase: 'noe er litt lettere nå',
+      re: 'glad|bedre|forn[øo]yd|stolt|lettet|takknemlig|fint|bra(?![a-zæøå])|klarte|fikk til|god dag',
+      validate: ['Så fint å høre! Det er lov å kjenne på det gode også, uten å vente på at det skal gå over.'],
+      normalize: ['Gode stunder midt i en tung periode er ekte, og de teller. De betyr ikke at du «egentlig ikke hadde det så ille» – og tunge dager etterpå betyr ikke at du er tilbake til start.'],
+      suggest: { text: 'Legg merke til hva som gjorde det litt lettere. Det er nyttig å vite til en annen dag.', action: 'none', label: '' } },
+  ],
+};
