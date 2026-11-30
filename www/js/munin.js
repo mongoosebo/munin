@@ -122,7 +122,7 @@ export class Munin {
         <p class="bubble-text"></p>
         <div class="bubble-actions"></div>
       </div>
-      <button class="munin-bird" aria-label="Munin-ravnen – trykk for meny, dra for å flytte">${RAVEN_SVG}<span class="zzz" aria-hidden="true">z z z</span></button>`;
+      <button class="munin-bird" aria-label="Munin-ravnen – trykk for meny, dra for å flytte">${RAVEN_SVG}<span class="zzz" aria-hidden="true">z z z</span><span class="munin-tag">Munin</span></button>`;
     this.bubble = root.querySelector('.munin-bubble');
     this.textEl = root.querySelector('.bubble-text');
     this.actionsEl = root.querySelector('.bubble-actions');
