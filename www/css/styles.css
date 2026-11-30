@@ -539,6 +539,10 @@ body.in-intro .munin > * { pointer-events: none; }
 .hugin-bird.blink .rv-lid { transform: scaleY(1); }
 .hugin-bird:hover { transform: translateY(-3px); }
 .hugin-root.peek .hugin-bird { transform: translateX(-58%) rotate(8deg); }
+.hugin-bird { touch-action: none; cursor: grab; }
+.hugin-root.moved.peek .hugin-bird { transform: none; }
+.hugin-root.dragging .hugin-bird { cursor: grabbing; transform: scale(1.1) rotate(4deg); }
+.hugin-tag { pointer-events: none; }
 .hugin-tag { position: absolute; left: 50%; bottom: -4px; transform: translateX(-50%); font-size: .68rem; font-weight: 700; padding: 1px 8px; border-radius: 99px; background: #6a4a74; color: #fff; box-shadow: 0 2px 6px rgba(20, 22, 40, .25); }
 body.in-session .hugin-root, body.flying .hugin-root, body.in-intro .hugin-root, body.onboarding .hugin-root { display: none; }
 .i-hugin { filter: none; }

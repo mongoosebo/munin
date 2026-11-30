@@ -20,6 +20,7 @@ const defaultState = () => ({
   lastOpen: '', eveningShown: '',
   talks: {},     // { 'YYYY-MM-DD': n } – ganger du har skrevet til Hugin (teksten lagres aldri)
   muninPos: null,
+  huginPos: null,   // egen plassering etter at Hugin er dratt
   character: { avatar: '🦊', gear: [], seenLevel: 1, seed: 0 },
   settings: { name: '', munin: true, hugin: true, nudges: true, followUp: true, followUpMins: 60 },
 });
@@ -259,12 +260,50 @@ function showGearIn(el) {
 // Alt skjer i nettleseren: teksten lagres ikke og sendes ingen steder.
 const huginRoot = $('#hugin');
 function setupHugin() {
-  huginRoot.innerHTML = `<button class="hugin-bird" aria-label="Hugin – trykk for å skrive hva du føler">${HUGIN_SVG}<span class="hugin-tag">Hugin</span></button>`;
+  huginRoot.innerHTML = `<button class="hugin-bird" aria-label="Hugin – trykk for å skrive hva du føler, dra for å flytte">${HUGIN_SVG}<span class="hugin-tag">Hugin</span></button>`;
   const bird = $('.hugin-bird', huginRoot);
-  bird.addEventListener('click', openHugin);
+  let dragged = false;
+  bird.addEventListener('click', () => { if (dragged) { dragged = false; return; } openHugin(); });
+  // Dra for å flytte, akkurat som Munin.
+  let start = null;
+  bird.addEventListener('pointerdown', (e) => {
+    const r = bird.getBoundingClientRect();
+    start = { x: e.clientX, y: e.clientY, ox: e.clientX - r.left, oy: e.clientY - r.top, moved: false };
+  });
+  window.addEventListener('pointermove', (e) => {
+    if (!start) return;
+    if (!start.moved && Math.hypot(e.clientX - start.x, e.clientY - start.y) < 10) return;
+    if (!start.moved) { start.moved = true; huginRoot.classList.add('dragging'); }
+    state.huginPos = { x: e.clientX - start.ox, y: e.clientY - start.oy };
+    setHuginPosition(state.huginPos);
+  });
+  const end = () => {
+    if (!start) return;
+    if (start.moved) {
+      dragged = true; setTimeout(() => { dragged = false; }, 60);
+      huginRoot.classList.remove('dragging');
+      save();
+    }
+    start = null;
+  };
+  window.addEventListener('pointerup', end);
+  window.addEventListener('pointercancel', end);
+  window.addEventListener('resize', () => setHuginPosition(state.huginPos));
+  setHuginPosition(state.huginPos);
   const blink = () => { bird.classList.add('blink'); setTimeout(() => bird.classList.remove('blink'), 160); setTimeout(blink, 3000 + Math.random() * 4500); };
   setTimeout(blink, 2600);
   huginRoot.hidden = !state.settings.hugin;
+}
+/** Plasser Hugin et bestemt sted ({x, y} = øvre venstre hjørne), eller null for standardplassen. */
+function setHuginPosition(pos) {
+  const s = huginRoot.style, bird = $('.hugin-bird', huginRoot);
+  if (!pos) { s.left = s.right = s.top = s.bottom = ''; huginRoot.classList.remove('moved'); return; }
+  const w = bird.offsetWidth || 62, h = bird.offsetHeight || 68;
+  const x = Math.max(0, Math.min(innerWidth - w, pos.x)), y = Math.max(0, Math.min(innerHeight - h, pos.y));
+  const left = x + w / 2 < innerWidth / 2, top = y < innerHeight / 2;
+  huginRoot.classList.add('moved');
+  s.left = left ? x + 'px' : 'auto'; s.right = left ? 'auto' : (innerWidth - x - w) + 'px';
+  s.top = top ? y + 'px' : 'auto'; s.bottom = top ? 'auto' : (innerHeight - y - h) + 'px';
 }
 function analyzeFeelings(text) {
   const t = ' ' + text.toLowerCase() + ' ';
@@ -1112,7 +1151,8 @@ async function renderSettings(main) {
       <label>Hva skal Munin kalle deg?<input id="sName" value="${esc(s.name)}" placeholder="Navnet ditt (valgfritt)"></label>
       <label class="switch"><input type="checkbox" id="sMunin" ${s.munin ? 'checked' : ''}><span>Vis Munin-ravnen</span></label>
       <label class="switch"><input type="checkbox" id="sHugin" ${s.hugin ? 'checked' : ''}><span>Vis Hugin (lytter til følelser)</span></label>
-      ${state.muninPos ? '<p><button class="link" id="sPos">Sett Munin tilbake på plassen sin</button></p>' : '<p class="muted small">Tips: du kan dra Munin dit du vil ha ham.</p>'}
+      ${state.muninPos ? '<p><button class="link" id="sPos">Sett Munin tilbake på plassen sin</button></p>' : '<p class="muted small">Tips: du kan dra Munin og Hugin dit du vil ha dem.</p>'}
+      ${state.huginPos ? '<p><button class="link" id="sHPos">Sett Hugin tilbake på plassen sin</button></p>' : ''}
       <label class="switch"><input type="checkbox" id="sNudges" ${s.nudges ? 'checked' : ''}><span>Påminnelser når det er tid for oppgaven</span></label>
       <label class="switch"><input type="checkbox" id="sFollow" ${s.followUp ? 'checked' : ''}><span>Én vennlig ekstra påminnelse hvis oppgaven fortsatt er åpen</span></label>
       <label>Ekstra påminnelse etter
@@ -1144,6 +1184,7 @@ async function renderSettings(main) {
   const upd = (k, v) => { state.settings[k] = v; save(); };
   $('#sName').addEventListener('change', e => upd('name', e.target.value.trim()));
   $('#sMunin').addEventListener('change', e => { upd('munin', e.target.checked); munin.setEnabled(e.target.checked); });
+  $('#sHPos')?.addEventListener('click', () => { state.huginPos = null; setHuginPosition(null); save(); render(); });
   $('#sPos')?.addEventListener('click', () => { state.muninPos = null; munin.setPosition(null); save(); render(); });
   $('#sIntro').addEventListener('click', openIntro);
   $('#sHugin').addEventListener('change', e => { upd('hugin', e.target.checked); huginRoot.hidden = !e.target.checked; });
@@ -1168,14 +1209,14 @@ async function renderSettings(main) {
       const data = JSON.parse(await e.target.files[0].text());
       if (!Array.isArray(data.tasks)) throw new Error('bad file');
       state = { ...defaultState(), ...data, settings: { ...defaultState().settings, ...data.settings }, character: { ...defaultState().character, ...data.character } };
-      ensureSeed(); save(); munin.setEnabled(state.settings.munin); munin.setPosition(state.muninPos); huginRoot.hidden = !state.settings.hugin; applyGear(); render();
+      ensureSeed(); save(); munin.setEnabled(state.settings.munin); munin.setPosition(state.muninPos); setHuginPosition(state.huginPos); huginRoot.hidden = !state.settings.hugin; applyGear(); render();
       munin.say('Sånn! Alle oppgavene dine er tilbake.', { duration: 5000 });
     } catch { munin.say('Hmm, den fila ser ikke ut som en Munin-sikkerhetskopi.', { mood: 'curious', duration: 6000 }); }
   });
   $('#reset').addEventListener('click', (e) => {
     const b = e.currentTarget;
     if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = 'Trykk igjen – dette sletter alt'; return; }
-    state = defaultState(); ensureSeed(); save(); munin.setEnabled(true); munin.setPosition(null); huginRoot.hidden = false; applyGear(); render(); openIntro();
+    state = defaultState(); ensureSeed(); save(); munin.setEnabled(true); munin.setPosition(null); setHuginPosition(null); huginRoot.hidden = false; applyGear(); render(); openIntro();
   });
 }
 
