@@ -11,6 +11,7 @@ Munin er en liten ravn – en snillere fetter av Clippy fra gamle Office – som
 - **Gjør det sammen**: Munin starter en to-minutters nedtelling og gjør oppgaven sammen med deg. Du får XP for å prøve, også når du ikke blir ferdig.
 - **Rydd med Munin**: guidet fem-minutters runde (søppel, oppvask, klær, ting med plass, ting uten plass) – og så stopper vi.
 - **Munins meny**: trykk på ham for «Gi meg én liten ting», pause, «Jeg orker ingenting i dag», småprat eller en klapp. Han kan dras dit du vil, sover om natta, og Hugin stikker innom en sjelden gang.
+- **Fly med meg**: du holder en grein med pekeren eller fingeren, og Munin flyr etter. Hold den stille, så lander han.
 - **Munins reir**: hver oppgave gir en skatt (24 slag, noen sjeldne).
 - **Kveldsord og uka di**: kort oppsummering om kvelden, ukesoversikt med energi, og en tekstoppsummering du kan vise fastlegen.
 - **Velkommen tilbake**: etter noen dager borte får du bare glede og en bonus – aldri et ord om fraværet.

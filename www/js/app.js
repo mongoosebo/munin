@@ -204,6 +204,7 @@ function muninMenu(prefix = '') {
     { label: '🧹 Rydd med meg i 5 minutter', onClick: () => openSession('tidy') },
     { label: '☕ Jeg trenger en pause', onClick: () => openSession('pause') },
     { label: '🪫 Jeg orker ingenting i dag', onClick: cantToday },
+    { label: '🌿 Fly med meg', onClick: startFly },
     { label: '💬 Snakk litt med meg', onClick: chat },
     { label: '🤍 Klapp Munin', onClick: () => { munin.hearts(); munin.say(pick(MENU.pet), { mood: 'happy', duration: 4000 }); } },
   ] });
@@ -239,6 +240,103 @@ function openGuide(id) {
   const d = $('#g-' + id); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth' }); }
 }
 
+// Gir en ekstra Munin-tegning (i økter og flyging) det samme utstyret som han har på seg.
+function showGearIn(el) {
+  const lvl = levelInfo().level;
+  el.querySelectorAll('[data-gear]').forEach(g => {
+    const u = UNLOCKS.find(x => x.id === g.dataset.gear);
+    g.style.display = state.character.gear.includes(g.dataset.gear) && u.level <= lvl ? '' : 'none';
+  });
+}
+
+/* ---------------- Fly med meg ---------------- */
+// Du holder en grein med pekeren (eller fingeren). Munin flyr etter og lander når greina holdes stille.
+const BRANCH_SVG = `<svg width="200" height="50" viewBox="0 0 200 50" aria-hidden="true">
+  <path d="M8 24 C50 16 120 26 192 20" stroke="#7a5230" stroke-width="9" stroke-linecap="round" fill="none"/>
+  <path d="M8 24 C50 16 120 26 192 20" stroke="#96693e" stroke-width="3" stroke-linecap="round" fill="none" transform="translate(0 -2)"/>
+  <path d="M150 21 C158 30 166 36 176 38" stroke="#7a5230" stroke-width="5" stroke-linecap="round" fill="none"/>
+  <path d="M30 20 C22 6 36 2 44 10 C44 18 38 22 30 20 Z M176 38 C182 30 194 34 192 44 C186 48 178 46 176 38 Z M60 20 C58 8 70 6 74 14 C72 20 66 22 60 20 Z" fill="#5f9a5a"/>
+</svg>`;
+let fly = null;
+function startFly() {
+  if (fly || sess) return;
+  const r = munin.bird.getBoundingClientRect();
+  munin.hide();
+  const el = document.createElement('div');
+  el.className = 'fly';
+  el.innerHTML = `
+    <div class="fly-hud"><span class="fly-text" role="status" aria-live="polite">Flytt greina! Hold den stille, så prøver jeg å lande.</span><button class="primary small" id="flyStop">Ferdig</button></div>
+    <div class="fly-branch">${BRANCH_SVG}</div>
+    <div class="fly-bird"><div class="fly-flip">${RAVEN_SVG}</div></div>`;
+  showGearIn(el);
+  document.body.appendChild(el); document.body.classList.add('flying');
+  const bird = $('.fly-bird', el), flip = $('.fly-flip', el), branch = $('.fly-branch', el), text = $('.fly-text', el);
+  const now0 = performance.now();
+  const st = fly = {
+    el, pos: { x: r.left + r.width / 2, y: r.bottom }, vel: { x: 0, y: 0 },
+    ptr: { x: innerWidth / 2, y: innerHeight / 2 }, lastMove: now0, t: now0,
+    landed: false, landAt: null, landings: 0, face: 1, touch: false,
+  };
+  const onPtr = (e) => {
+    if (e.target.closest('#flyStop')) return;
+    if (Math.hypot(e.clientX - st.ptr.x, e.clientY - st.ptr.y) > 3) st.lastMove = performance.now();
+    st.ptr = { x: e.clientX, y: e.clientY }; st.touch = e.pointerType === 'touch';
+  };
+  el.addEventListener('pointermove', onPtr); el.addEventListener('pointerdown', onPtr);
+  st.onKey = (e) => { if (e.key === 'Escape') stopFly(); };
+  document.addEventListener('keydown', st.onKey);
+  $('#flyStop', el).addEventListener('click', stopFly);
+
+  const MAX = 560; // toppfart i piksler per sekund
+  const frame = (now) => {
+    if (fly !== st) return;
+    const dt = Math.min(0.05, (now - st.t) / 1000); st.t = now;
+    // Der Munin skal sitte: litt til venstre for pekeren (og over fingeren på berøringsskjerm).
+    const perch = { x: st.ptr.x - 46, y: st.ptr.y - (st.touch ? 64 : 4) };
+    branch.style.transform = `translate(${perch.x - 104}px, ${perch.y - 20}px)`;
+    const dx = perch.x - st.pos.x, dy = perch.y - st.pos.y, dist = Math.hypot(dx, dy);
+    if (st.landed) {
+      // Han blir sittende ved små bevegelser, men letter hvis greina flyttes ordentlig.
+      if (Math.hypot(perch.x - st.landAt.x, perch.y - st.landAt.y) > 40) {
+        st.landed = false; bird.classList.remove('landed');
+        text.textContent = pick(['Hei! Greina mi! Jeg kommer!', 'Kra! Vent på meg!', 'Opp igjen! Dette er gøy.']);
+      } else st.pos = { ...perch };
+    } else {
+      const sp = Math.min(MAX, dist * 4.5), k = Math.min(1, dt * 5);
+      st.vel.x += ((dist ? dx / dist * sp : 0) - st.vel.x) * k;
+      st.vel.y += ((dist ? dy / dist * sp : 0) - st.vel.y) * k;
+      st.pos.x += st.vel.x * dt; st.pos.y += st.vel.y * dt;
+      if (Math.abs(st.vel.x) > 25) st.face = st.vel.x > 0 ? 1 : -1;
+      if (dist < 12 && now - st.lastMove > 450) {
+        st.landed = true; st.landAt = { ...perch }; st.pos = { ...perch }; st.vel = { x: 0, y: 0 }; st.landings++;
+        bird.classList.add('landed');
+        text.textContent = `${pick(['Landet! 🎉', 'Kra! Tok den!', 'Perfekt landing.', 'Der satt den!'])} (${st.landings})`;
+        heartsAt(st.pos.x, st.pos.y - 70);
+      }
+    }
+    const bob = st.landed ? 0 : Math.sin(now / 130) * 4;
+    const tilt = st.landed ? 0 : Math.max(-16, Math.min(16, Math.abs(st.vel.x) / MAX * 16));
+    bird.style.transform = `translate(${st.pos.x - 39}px, ${st.pos.y - 86 + bob}px)`;
+    flip.style.transform = `scaleX(${st.face}) rotate(${tilt}deg)`;
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+}
+function stopFly() {
+  if (!fly) return;
+  const n = fly.landings;
+  document.removeEventListener('keydown', fly.onKey);
+  fly.el.remove(); fly = null; document.body.classList.remove('flying');
+  munin.say(n ? `Det var gøy! ${n} ${n === 1 ? 'landing' : 'landinger'}. Takk for flyturen. Kra!` : 'Godt å strekke på vingene. Takk for flyturen!', { mood: 'happy', duration: 6000 });
+}
+function heartsAt(x, y, n = 4) {
+  for (let i = 0; i < n; i++) {
+    const h = Object.assign(document.createElement('span'), { className: 'heart', textContent: ['💜', '🤍', '💙'][i % 3] });
+    h.style.left = x - 30 + Math.random() * 50 + 'px'; h.style.top = y + 'px'; h.style.animationDelay = i * 110 + 'ms';
+    document.body.appendChild(h); setTimeout(() => h.remove(), 2200);
+  }
+}
+
 /* ---------------- Økter: gjør det sammen, pause, rydd med Munin ---------------- */
 let sess = null;
 const fmt = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
@@ -262,11 +360,7 @@ function openSession(kind, task) {
     <div class="s-timer"></div>
     <div class="s-progress"><div></div></div>
     <div class="s-actions"></div>`;
-  const lvl = levelInfo().level;
-  el.querySelectorAll('[data-gear]').forEach(g => {
-    const u = UNLOCKS.find(x => x.id === g.dataset.gear);
-    g.style.display = state.character.gear.includes(g.dataset.gear) && u.level <= lvl ? '' : 'none';
-  });
+  showGearIn(el);
   document.body.appendChild(el); document.body.classList.add('in-session');
   sess = { el, kind, task, start: Date.now(), step: 0, line: 0 };
   $('.s-close', el).addEventListener('click', () => ({ together: () => finishTogether(false), tidy: () => finishTidy(), pause: closeSession })[kind]());
