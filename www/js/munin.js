@@ -23,19 +23,23 @@ export const RAVEN_SVG = `
     <path d="M40 62 C30 80 24 100 22 116 L98 116 C96 100 90 80 82 62 Z" fill="#c0393f"/>
     <path d="M40 62 C46 58 76 58 82 62" stroke="#e0a64a" stroke-width="4" fill="none" stroke-linecap="round"/>
   </g>
-  <!-- tail -->
-  <path d="M38 98 L18 118 L30 116 L26 126 L46 104 Z" fill="#161a29"/>
+  <!-- stjert: kileformet med «fingre» -->
+  <path d="M46 96 L2 110 L15 115 L5 123 L22 122 L17 131 L35 125 L57 112 Z" fill="#161a29"/>
+  <!-- vinge: stor, løftet bak kroppen, med «fingre» i spissen (som på logoen) -->
+  <g class="rv-wing">
+    <g transform="translate(47 72) scale(-.34 .34) rotate(-48)">
+      <path d="M0 0 C30 -78 118 -124 226 -112 L198 -84 L214 -66 L182 -52 L194 -30 L160 -22 L168 2 L132 4 L136 28 L100 24 L98 48 L62 38 L56 58 L20 42 Z" fill="url(#rvWing)"/>
+      <path d="M14 6 C44 -40 96 -72 168 -78 M22 22 C52 -8 92 -30 142 -36 M32 34 C56 16 84 4 112 0" stroke="#4b5684" stroke-width="6" stroke-linecap="round" fill="none" opacity=".7"/>
+    </g>
+  </g>
   <!-- body -->
   <g class="rv-chest">
   <ellipse cx="60" cy="82" rx="32" ry="34" fill="url(#rvBody)"/>
   <!-- belly sheen -->
   <ellipse cx="66" cy="90" rx="17" ry="20" fill="#454e72" opacity=".55"/>
   </g>
-  <!-- wing -->
-  <g class="rv-wing">
-    <path d="M34 72 C22 88 26 108 46 112 C44 98 46 84 52 74 Z" fill="url(#rvWing)"/>
-    <path d="M36 86 C34 96 38 104 44 108" stroke="#4b5684" stroke-width="2" fill="none" opacity=".7"/>
-  </g>
+  <!-- halsfjær -->
+  <path d="M58 62 L62 75 L67 65 L72 77 L77 65 L81 74 L84 61 Z" fill="#2c3350"/>
   <!-- utstyr: skjerf og sløyfe -->
   <g data-gear="scarf" style="display:none">
     <path d="M38 64 C50 74 76 74 88 62 L90 70 C76 82 50 82 36 72 Z" fill="#d9534f"/>
@@ -53,8 +57,8 @@ export const RAVEN_SVG = `
     <path d="M58 19 C60 10 66 8 70 12 C66 13 64 16 65 20 Z" fill="#2c3350"/>
     <path d="M64 20 C68 12 75 12 78 17 C74 17 71 19 70 22 Z" fill="#2c3350"/>
     <!-- beak -->
-    <path d="M84 42 C98 44 106 50 108 54 C98 55 90 54 82 52 Z" fill="#59607e"/>
-    <path d="M82 52 C90 54 98 55 108 54 C100 58 90 59 82 56 Z" fill="#3f4562"/>
+    <path d="M85 38 C101 38 113 45 120 54 C108 56 95 55 83 51 Z" fill="#59607e"/>
+    <path d="M83 51 C95 55 108 56 120 54 C111 62 96 63 83 57 Z" fill="#3f4562"/>
     <!-- cheek blush -->
     <ellipse cx="72" cy="56" rx="6" ry="3.4" fill="#e88b9b" opacity=".45"/>
     <!-- eye -->

@@ -604,3 +604,16 @@ body.in-session .hugin-root, body.flying .hugin-root, body.in-intro .hugin-root,
 body.onboarding .top-brand { display: none; }
 .top-brand { flex: 0 0 auto; width: 100%; max-width: 720px; margin: 0 auto; padding: max(12px, env(safe-area-inset-top)) 18px 0; }
 @media (max-width: 859px) { main { padding-top: 12px; } }
+
+/* Større logo i hjørnet */
+.top-brand { font-size: 1.05rem; gap: 10px; }
+.top-brand img { width: 46px; height: 46px; border-radius: 13px; }
+@media (min-width: 860px) {
+  nav.tabs { width: 248px; }
+  nav.tabs .brand { font-size: 1.12rem; gap: 11px; }
+  nav.tabs .brand img { width: 60px; height: 60px; border-radius: 16px; }
+  .hugin-root { left: 78px; }
+}
+
+/* Ny ravnemodell: stor vinge som er festet i skulderen */
+.rv-wing { transform-origin: 47px 72px; }

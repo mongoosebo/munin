@@ -4,7 +4,7 @@ import { Munin, RAVEN_SVG, HUGIN_SVG } from './munin.js';
 import * as notify from './notify.js';
 
 /* ---------------- storage ---------------- */
-const VERSION = 'v1.14'; // vises nederst i Innstillinger
+const VERSION = 'v1.15'; // vises nederst i Innstillinger
 const KEY = 'munin.v1';
 const defaultState = () => ({
   onboarded: false,
