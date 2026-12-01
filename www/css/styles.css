@@ -617,3 +617,8 @@ body.onboarding .top-brand { display: none; }
 
 /* Ny ravnemodell: stor vinge som er festet i skulderen */
 .rv-wing { transform-origin: 47px 72px; }
+
+/* Vingen peker nedover når ravnene sitter. Når Munin flyr, løftes den. */
+.rv-wing { transform-origin: 54px 66px; }
+.fly-bird:not(.landed) .rv-wing > g { transform: translate(47px, 72px) scale(-.34, .34) rotate(-48deg); }
+.fly-bird:not(.landed) .rv-wing { transform-origin: 47px 72px; }

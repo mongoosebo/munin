@@ -25,18 +25,18 @@ export const RAVEN_SVG = `
   </g>
   <!-- stjert: kileformet med «fingre» -->
   <path d="M46 96 L2 110 L15 115 L5 123 L22 122 L17 131 L35 125 L57 112 Z" fill="#161a29"/>
-  <!-- vinge: stor, løftet bak kroppen, med «fingre» i spissen (som på logoen) -->
-  <g class="rv-wing">
-    <g transform="translate(47 72) scale(-.34 .34) rotate(-48)">
-      <path d="M0 0 C30 -78 118 -124 226 -112 L198 -84 L214 -66 L182 -52 L194 -30 L160 -22 L168 2 L132 4 L136 28 L100 24 L98 48 L62 38 L56 58 L20 42 Z" fill="url(#rvWing)"/>
-      <path d="M14 6 C44 -40 96 -72 168 -78 M22 22 C52 -8 92 -30 142 -36 M32 34 C56 16 84 4 112 0" stroke="#4b5684" stroke-width="6" stroke-linecap="round" fill="none" opacity=".7"/>
-    </g>
-  </g>
   <!-- body -->
   <g class="rv-chest">
   <ellipse cx="60" cy="82" rx="32" ry="34" fill="url(#rvBody)"/>
   <!-- belly sheen -->
   <ellipse cx="66" cy="90" rx="17" ry="20" fill="#454e72" opacity=".55"/>
+  </g>
+  <!-- vinge: stor, foldet ned langs kroppen, med «fingre» som peker ned og bakover -->
+  <g class="rv-wing">
+    <g transform="translate(54 66) scale(.31 .31) rotate(140)">
+      <path d="M0 0 C30 -78 118 -124 226 -112 L198 -84 L214 -66 L182 -52 L194 -30 L160 -22 L168 2 L132 4 L136 28 L100 24 L98 48 L62 38 L56 58 L20 42 Z" fill="url(#rvWing)"/>
+      <path d="M14 6 C44 -40 96 -72 168 -78 M22 22 C52 -8 92 -30 142 -36 M32 34 C56 16 84 4 112 0" stroke="#4b5684" stroke-width="6" stroke-linecap="round" fill="none" opacity=".7"/>
+    </g>
   </g>
   <!-- halsfjær -->
   <path d="M58 62 L62 75 L67 65 L72 77 L77 65 L81 74 L84 61 Z" fill="#2c3350"/>
