@@ -1,7 +1,9 @@
-# Munin 🐦‍⬛
+# Hugin & Munin 🐦‍⬛
 
 En vennlig planlegger for kroppspleie og et ryddig hjem, laget for dager der depresjon gjør alt tungt.
-Munin er en liten ravn – en snillere fetter av Clippy fra gamle Office – som minner deg på oppgaver, feirer hver lille seier og aldri kjefter.
+To ravner hjelper deg: **Munin** («minne») – en snillere fetter av Clippy fra gamle Office – minner deg på oppgaver, feirer hver lille seier og kjefter aldri. **Hugin** («tanke») lytter når du vil sette ord på noe du føler.
+
+Nettside: https://mongoosebo.github.io/munin/ (repoet og adressen heter fortsatt `munin`).
 
 **Status:** Vi utvikler nettsiden først. Desktop-klient og Android-app kommer når nettsiden er ferdig (se `senere/`).
 

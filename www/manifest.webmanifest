@@ -1,6 +1,6 @@
 {
-  "name": "Munin – vennlig planlegger for egenomsorg",
-  "short_name": "Munin",
+  "name": "Hugin & Munin – vennlig planlegger for egenomsorg",
+  "short_name": "Hugin & Munin",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#f6f3ee",

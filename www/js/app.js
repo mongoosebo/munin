@@ -4,7 +4,7 @@ import { Munin, RAVEN_SVG, HUGIN_SVG } from './munin.js';
 import * as notify from './notify.js';
 
 /* ---------------- storage ---------------- */
-const VERSION = 'v1.12'; // vises nederst i Innstillinger
+const VERSION = 'v1.13'; // vises nederst i Innstillinger
 const KEY = 'munin.v1';
 const defaultState = () => ({
   onboarded: false,
@@ -1102,7 +1102,7 @@ function summaryText(n) {
     const date = d.d.toLocaleDateString('nb-NO', { weekday: 'short', day: 'numeric', month: 'numeric' });
     return `${date}: energi ${ENERGY_WORD[d.energy] || 'ikke registrert'}, ${d.ids.length} ting gjort${names.length ? ' (' + names.join(', ') + ')' : ''}`;
   });
-  return `Munin – oppsummering siste ${n} dager\n` + (rows.join('\n') || 'Ingenting registrert ennå.');
+  return `Hugin & Munin – oppsummering siste ${n} dager\n` + (rows.join('\n') || 'Ingenting registrert ennå.');
 }
 function nestCard() {
   const items = nestItems();
@@ -1180,7 +1180,7 @@ async function renderSettings(main) {
         <button class="ghost danger" id="reset">Start på nytt</button>
       </div>
     </section>
-    <p class="muted small center">Munin ${VERSION} · ${notify.platform} · Laget med omtanke.</p>`;
+    <p class="muted small center">Hugin &amp; Munin ${VERSION} · ${notify.platform} · Laget med omtanke.</p>`;
   const upd = (k, v) => { state.settings[k] = v; save(); };
   $('#sName').addEventListener('change', e => upd('name', e.target.value.trim()));
   $('#sMunin').addEventListener('change', e => { upd('munin', e.target.checked); munin.setEnabled(e.target.checked); });

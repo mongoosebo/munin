@@ -1,9 +1,13 @@
 {
   "appId": "no.munin.app",
-  "appName": "Munin",
+  "appName": "Hugin & Munin",
   "webDir": "www",
-  "android": { "backgroundColor": "#f6f3ee" },
+  "android": {
+    "backgroundColor": "#f6f3ee"
+  },
   "plugins": {
-    "LocalNotifications": { "iconColor": "#5b66b0" }
+    "LocalNotifications": {
+      "iconColor": "#5b66b0"
+    }
   }
 }

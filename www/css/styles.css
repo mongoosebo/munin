@@ -589,3 +589,18 @@ body.in-session .hugin-root, body.flying .hugin-root, body.in-intro .hugin-root,
 /* Navneskilt under Munin (samme form som Hugins) */
 .munin-tag { position: absolute; left: 50%; bottom: -4px; transform: translateX(-50%); font-size: .68rem; font-weight: 700; padding: 1px 8px; border-radius: 99px; background: #2b3150; color: #fff; box-shadow: 0 2px 6px rgba(20, 22, 40, .25); pointer-events: none; }
 @media (prefers-color-scheme: dark) { .munin-tag { background: #4b5499; } }
+
+/* Logo og navn: «Hugin & Munin» */
+@media (min-width: 860px) {
+  nav.tabs .brand { font-size: 1.06rem; gap: 9px; padding: 4px 6px 22px; white-space: nowrap; }
+  nav.tabs .brand img { width: 40px; height: 40px; border-radius: 11px; }
+  nav.tabs .brand i { font-style: normal; font-weight: 400; color: var(--muted); }
+}
+/* På mobil vises logoen og navnet øverst til venstre på siden. */
+.top-brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: .95rem; margin-bottom: 12px; }
+.top-brand img { width: 30px; height: 30px; border-radius: 9px; }
+.top-brand i { font-style: normal; font-weight: 400; color: var(--muted); }
+@media (min-width: 860px) { .top-brand { display: none; } }
+body.onboarding .top-brand { display: none; }
+.top-brand { flex: 0 0 auto; width: 100%; max-width: 720px; margin: 0 auto; padding: max(12px, env(safe-area-inset-top)) 18px 0; }
+@media (max-width: 859px) { main { padding-top: 12px; } }

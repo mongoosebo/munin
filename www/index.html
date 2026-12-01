@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#2b3150">
-  <meta name="description" content="Munin – en vennlig planlegger for egenomsorg og et ryddig hjem, med en liten ravn som hjelper.">
+  <meta name="description" content="Hugin &amp; Munin – en vennlig planlegger for egenomsorg og et ryddig hjem, med to ravner som hjelper deg.">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'">
-  <title>Munin</title>
+  <title>Hugin &amp; Munin</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -15,13 +15,14 @@
 <body>
   <div class="app">
     <nav class="tabs" aria-label="Hovedmeny">
-      <div class="brand"><img src="icons/icon.svg" alt=""><span>Munin</span></div>
+      <div class="brand"><img src="icons/icon.svg" alt=""><span>Hugin <i>&amp;</i> Munin</span></div>
       <button data-view="today" class="active"><span>☀️</span>I dag</button>
       <button data-view="plan"><span>🗓️</span>Plan</button>
       <button data-view="me"><span>🐾</span>Meg</button>
       <button data-view="guide"><span>💙</span>Guide</button>
       <button data-view="settings"><span>⚙️</span>Innstillinger</button>
     </nav>
+    <header class="top-brand"><img src="icons/icon.svg" alt=""><span>Hugin <i>&amp;</i> Munin</span></header>
     <main id="main" tabindex="-1"></main>
   </div>
   <div id="hugin" class="hugin-root"></div>
