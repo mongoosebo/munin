@@ -329,10 +329,13 @@ export const TREASURES = [
 /* ---------------- Introduksjon (vises første gang) ---------------- */
 // Hver scene vises i `secs` sekunder. `art` velger illustrasjonen (se introArt i app.js).
 export const INTRO = [
-  { art: 'hello', secs: 6, title: 'Hei! Jeg er Munin.',
-    text: 'Jeg er en ravn, og jeg husker ting for deg. La meg vise deg rundt – det tar litt over ett minutt.' },
-  { art: 'odin', secs: 10, title: 'Hugin og Munin',
-    text: 'I norrøn mytologi har Odin to ravner. Hver dag flyr de ut over verden og kommer hjem og forteller hva de har sett. Hugin betyr «tanke» – han sitter nede til venstre og lytter når du vil sette ord på noe du føler. Munin betyr «minne», og det er meg.' },
+  // who: hvem som vises og snakker i scenen – 'munin' (standard), 'hugin' eller 'both'.
+  { art: 'hello', who: 'both', secs: 7, title: 'Hei! Vi er Hugin og Munin.',
+    text: 'Vi er to ravner som hjelper deg gjennom hverdagen. La oss vise deg rundt – det tar omtrent halvannet minutt.' },
+  { art: 'odin', who: 'both', secs: 9, title: 'Tanke og minne',
+    text: 'I norrøn mytologi har Odin to ravner. Hver dag flyr de ut over verden og kommer hjem og forteller hva de har sett. Hugin betyr «tanke». Munin betyr «minne».' },
+  { art: 'roles', who: 'both', secs: 10, title: 'To ravner, to oppgaver',
+    text: 'Munin sitter nede til høyre. Han husker oppgavene dine, minner deg på dem og heier på deg. Hugin sitter nede til venstre. Han lytter når du vil sette ord på noe du føler.' },
   { art: 'why', secs: 8, title: 'Hva er dette for?',
     text: 'Når man er deprimert, kan dusj, tannpuss og oppvask føles som fjell. Denne appen er laget for akkurat det: å gjøre hverdagen overkommelig igjen, ett lite steg om gangen.' },
   { art: 'today', secs: 7, title: 'Én dag om gangen',
@@ -348,9 +351,11 @@ export const INTRO = [
   { art: 'grow', secs: 9, title: 'Et påskudd til å begynne',
     text: 'Poengene er ikke målet. De er et lite påskudd til å gjøre én ting i dag – og små ting, gjentatt, bygger hverdagen opp igjen over tid. Det du har tjent, kan du aldri miste.' },
   { art: 'menu', secs: 7, title: 'Trykk på meg når som helst',
-    text: 'Jeg kan velge én liten ting for deg, rydde sammen med deg, ta en pause – eller en flytur, bare for moro skyld.' },
-  { art: 'guide', secs: 7, title: 'For de tunge dagene',
-    text: 'Under «Guide» ligger små verktøy som pusteøvelse og jording, og telefonnumre hvis du trenger noen å snakke med.' },
+    text: 'Jeg kan velge én liten ting for deg, rydde sammen med deg, puste med deg, ta en pause – eller en flytur, bare for moro skyld.' },
+  { art: 'huginChat', who: 'hugin', secs: 11, title: 'Hugin lytter',
+    text: 'Jeg er Hugin. Trykk på meg og skriv hva du føler, eller velg et ord. Jeg dømmer ikke. Jeg forteller deg at det du føler er vanlig og forståelig, og foreslår ett lite steg. Det du skriver, lagres ikke.' },
+  { art: 'guide', who: 'both', secs: 8, title: 'For de tunge dagene',
+    text: 'Under «Guide» ligger små verktøy som pusteøvelse og jording, og telefonnumre hvis du trenger et menneske å snakke med. Vi er her når du trenger oss.' },
 ];
 
 /* ---------------- Hugin – lytter til følelser ---------------- */

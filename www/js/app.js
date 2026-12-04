@@ -4,7 +4,7 @@ import { Munin, RAVEN_SVG, HUGIN_SVG } from './munin.js';
 import * as notify from './notify.js';
 
 /* ---------------- storage ---------------- */
-const VERSION = 'v1.16'; // vises nederst i Innstillinger
+const VERSION = 'v1.17'; // vises nederst i Innstillinger
 const KEY = 'munin.v1';
 const defaultState = () => ({
   onboarded: false,
@@ -399,8 +399,9 @@ function introArt(kind) {
   const pill = (t, cls = '') => `<span class="i-pill ${cls}">${t}</span>`;
   return ({
     hello: `<div class="i-wave">👋</div>`,
-    odin: `<div class="i-ravens"><div class="i-hugin">${HUGIN_SVG}</div></div>
-      <div class="i-row">${pill('Hugin · «tanke»')}${pill('Munin · «minne»', 'hl')}</div>`,
+    odin: `<div class="i-row">${pill('Hugin · «tanke»')}${pill('Munin · «minne»')}</div>`,
+    roles: `<div class="i-col">${pill('Munin <b>husker og heier</b>')}${pill('Hugin <b>lytter og betrygger</b>')}</div>`,
+    huginChat: `<div class="i-chat"><p class="me">Jeg skammer meg over rotet hjemme</p><p class="bot">Veldig mange som har det tungt, sliter med akkurat det. Det betyr ikke at du er lat.</p></div>`,
     why: `<div class="i-row">${pill('🪥 Kroppspleie')}${pill('🏠 Et ryddig hjem')}${pill('🌱 Deg selv')}</div>
       <div class="i-note">Små steg · ingen skyld · i ditt tempo</div>`,
     xpHow: `<div class="i-col">${pill(`✅ Fullført oppgave <b>+${XP.task} XP</b>`)}${pill(`🔋 Energisjekk <b>+${XP.checkIn} XP</b>`)}${pill(`▶ Gjør det sammen <b>+${XP.together} XP</b>`)}${pill(`🪫 Tung dag <b>alt ×${XP.lowDayMultiplier}</b>`, 'hl')}</div>`,
@@ -427,7 +428,7 @@ function openIntro() {
     <button class="i-skip ghost small">Hopp over</button>
     <div class="i-scene">
       <div class="i-art"></div>
-      <div class="i-bird">${RAVEN_SVG}</div>
+      <div class="i-bird"></div>
       <h2 class="i-title"></h2>
       <p class="i-text" role="status" aria-live="polite"></p>
     </div>
@@ -446,6 +447,13 @@ function openIntro() {
     $('.i-title', el).textContent = sc.title; $('.i-text', el).textContent = sc.text;
     $('#iNext', el).textContent = last ? 'La oss begynne' : 'Neste';
     $('#iBack', el).style.visibility = st.i ? '' : 'hidden';
+    // Hvem som vises og snakker: Munin, Hugin eller begge (da ser de mot hverandre).
+    const who = sc.who || 'munin';
+    const hug = `<div class="i-b"><div class="i-svg">${HUGIN_SVG}</div><span class="hugin-tag">Hugin</span></div>`;
+    const mun = `<div class="i-b ${who === 'both' ? 'flip' : ''}"><div class="i-svg">${RAVEN_SVG}</div><span class="munin-tag">Munin</span></div>`;
+    const birdBox = $('.i-bird', el);
+    birdBox.className = 'i-bird who-' + who;
+    birdBox.innerHTML = who === 'both' ? hug + mun : who === 'hugin' ? hug : mun;
     // Munin viser fram litt utstyr i XP-scenen.
     el.querySelectorAll('.i-bird [data-gear]').forEach(g => { g.style.display = sc.art === 'xp' && ['scarf', 'crown'].includes(g.dataset.gear) ? '' : 'none'; });
     const scene = $('.i-scene', el); scene.classList.remove('in'); void scene.offsetWidth; scene.classList.add('in');
@@ -1168,7 +1176,7 @@ async function renderSettings(main) {
     </section>
     <section class="card form">
       <h2>Introduksjon</h2>
-      <p class="muted small">Munin viser deg rundt på litt over ett minutt.</p>
+      <p class="muted small">Hugin og Munin viser deg rundt på omtrent halvannet minutt.</p>
       <button class="ghost" id="sIntro">▶ Se introduksjonen igjen</button>
     </section>
     <section class="card form">

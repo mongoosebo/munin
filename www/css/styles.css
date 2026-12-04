@@ -544,7 +544,8 @@ body.in-intro .munin > * { pointer-events: none; }
 .hugin-root.dragging .hugin-bird { cursor: grabbing; transform: scale(1.1) rotate(4deg); }
 .hugin-tag { pointer-events: none; }
 .hugin-tag { position: absolute; left: 50%; bottom: -4px; transform: translateX(-50%); font-size: .68rem; font-weight: 700; padding: 1px 8px; border-radius: 99px; background: #6a4a74; color: #fff; box-shadow: 0 2px 6px rgba(20, 22, 40, .25); }
-body.in-session .hugin-root, body.flying .hugin-root, body.in-intro .hugin-root, body.onboarding .hugin-root { display: none; }
+/* visibility (ikke display:none): andre tegninger av Hugin låner fargene sine herfra. */
+body.in-session .hugin-root, body.flying .hugin-root, body.in-intro .hugin-root, body.onboarding .hugin-root { visibility: hidden; pointer-events: none; }
 .i-hugin { filter: none; }
 
 #huginDlg { width: min(520px, 96vw); }
@@ -622,3 +623,15 @@ body.onboarding .top-brand { display: none; }
 .rv-wing { transform-origin: 54px 66px; }
 .fly-bird:not(.landed) .rv-wing > g { transform: translate(47px, 72px) scale(-.34, .34) rotate(-48deg); }
 .fly-bird:not(.landed) .rv-wing { transform-origin: 47px 72px; }
+
+/* Introduksjon: Hugin og Munin, hver for seg eller sammen */
+.i-bird { width: auto; height: auto; display: flex; gap: 26px; justify-content: center; align-items: flex-end; margin-top: 10px; }
+.i-b { position: relative; width: 124px; height: 136px; flex: 0 0 auto; }
+.i-bird.who-both .i-b { width: 100px; height: 110px; }
+.i-svg { width: 100%; height: 100%; }
+.i-b.flip .i-svg { transform: scaleX(-1); }
+.i-chat { display: flex; flex-direction: column; gap: 8px; width: min(320px, 100%); }
+.i-chat p { margin: 0; padding: 9px 13px; border-radius: 16px; font-size: .95rem; text-align: left; max-width: 88%; animation: irise .45s both; }
+.i-chat .me { align-self: flex-end; background: var(--accent-soft); border-bottom-right-radius: 4px; }
+.i-chat .bot { align-self: flex-start; background: color-mix(in srgb, #6a4a74 16%, var(--surface)); border-bottom-left-radius: 4px; animation-delay: .9s; }
+.i-text { min-height: 6.2em; }

@@ -8,7 +8,7 @@ Nettside: https://mongoosebo.github.io/munin/ (repoet og adressen heter fortsatt
 **Status:** Vi utvikler nettsiden først. Desktop-klient og Android-app kommer når nettsiden er ferdig (se `senere/`).
 
 ## Funksjoner
-- **Introduksjon**: første gang viser Munin deg rundt i en kort, animert omvisning (omtrent ett minutt) om hva appen er for, hvordan du får XP og hvorfor. Kan hoppes over og ses igjen fra Innstillinger.
+- **Introduksjon**: første gang viser Hugin og Munin deg rundt i en animert omvisning på omtrent halvannet minutt: hvem de to er, hva appen er for, hvordan du får XP og hvorfor, og hva Hugin kan hjelpe med. Kan hoppes over og ses igjen fra Innstillinger.
 - **I dag** med energisjekk. På dager med lite energi vises bare det viktigste, i *minste versjon* («bare vask ansiktet»).
 - **XP og nivåer**: karakteren din går opp i nivå (fra «Ravneunge» til «Odins venn»), og Munin får nytt utstyr. Tunge dager gir dobbel XP, og du mister aldri noe for å hvile.
 - **Gjør det sammen**: Munin starter en to-minutters nedtelling og gjør oppgaven sammen med deg. Du får XP for å prøve, også når du ikke blir ferdig.
